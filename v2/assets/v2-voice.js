@@ -419,7 +419,7 @@
     if (!B.can('sale')) { msg(B.tx('v2_view_only')); return; }
     if (!txt) { msg(B.tx('v2_nothing')); return; }
     if (!B.S.products || !B.S.products.length || !B.S.customers || !B.S.customers.length) { try { await B.refresh(); } catch (e) { /* use what we have */ } }
-    loadFixes();
+    B.loadLearned();
     var p = B.parse(txt);
     if (p.intent === 'payment') { msg(vt('not_pay')); return; }
     if (p.intent === 'stock_in') { msg(vt('not_stock')); return; }
@@ -429,25 +429,7 @@
   }
   B.voiceReview = review;
 
-  // Corrections are learned per shop, in this browser only (no shop record change needed)
-  function fixKey() { return 'bg_v2_fix_' + ((B.S && B.S.me && B.S.me.shop && B.S.me.shop.id) || 'shop'); }
-  function loadFixes() {
-    var m = {};
-    try { m = JSON.parse(localStorage.getItem(fixKey()) || '{}') || {}; } catch (e) { m = {}; }
-    B.setFixes(m);
-  }
-  function saveFixes() {
-    var keys = Object.keys(B.fixes || {});
-    while (keys.length > 300) { delete B.fixes[keys.shift()]; }
-    try { localStorage.setItem(fixKey(), JSON.stringify(B.fixes || {})); } catch (e) { /* storage full: keep working without learning */ }
-  }
-  // The member picked a different item for a heard word: remember it. Picking the first guess again forgets it.
-  function learnLine(l, id) {
-    if (!l.heard) return;
-    if (id === l.autoId) { delete B.fixes[B.toRoman(l.heard)]; }
-    else { B.learnFix(l.heard, 'p', id); }
-    saveFixes();
-  }
+  // What Chotu learns is kept by v2-learn.js. It learns only from bills that are saved (see save).
 
   // ---- confirm sheet ----
   function openConfirm(p) {
@@ -473,7 +455,6 @@
       if (k === 'party') {
         var id = +el.getAttribute('data-id'), pool = st.options.concat(st.partyAlts || []);
         st.party = id ? pool.filter(function (c) { return c.id === id; })[0] : null; st.choosing = false;
-        if (st.party && st.partyHeard && id !== st.partyAuto) { B.learnFix(st.partyHeard, 'c', id); saveFixes(); }
         paint(); return;
       }
       if (k === 'alt') {
@@ -481,7 +462,6 @@
         var pick = line && line.alts.filter(function (a) { return a.product_id === pid; })[0];
         if (pick) {
           line.product_id = pick.product_id; line.name = pick.name; line.price = String(pick.price); line.stock = pick.stock;
-          learnLine(line, pid);
         }
         paint(); return;
       }
@@ -597,6 +577,7 @@
     if (st.override && B.can('stock_override')) body.stock_override = true;
     try {
       await B.api('/sales', 'POST', body);
+      try { B.learnFromSale(st.lines, st.party, st.partyHeard); } catch (le) { /* learning is best effort */ }
       o.close(); B.toast(B.tx('v2_saved'));
       await B.refresh(); B.render();
     } catch (e) {

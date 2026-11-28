@@ -12,7 +12,23 @@ A shopkeeper taps the mic and speaks Hindi, Marathi, Gujarati or English (or a m
 - `worker/billing.mjs`: `signedInUser` (checks the session with the sign-in service).
 - `supabase/patch-18.sql`: `voice_take` (shared per-person count, stored in the database) and `voice_attempts`. Revoked from public and anon.
 - `v2/assets/v2-voice.js`: mic, clip, language, top-3 picks and corrections.
-- `tests/voice-smoke.mjs`, `tests/voice-accuracy.mjs`, `tests/voice-heldout.mjs`, `tests/voice-heldout-2.mjs`, `tests/voice-heldout-3.mjs`, `tests/voice-heldout-4.mjs`, `tests/voice-baseline/`.
+- `v2/assets/v2-parse.js`: the key-free parser (words, numbers, units, customer names, fuzzy matching against the shop's own names).
+- `v2/assets/v2-learn.js`: Chotu's learner (on by default, per shop, this browser only) and the "what Chotu learned" card in Settings.
+- `tests/voice-smoke.mjs`, `tests/voice-accuracy.mjs`, `tests/voice-heldout.mjs`, `tests/voice-heldout-2.mjs`, `tests/voice-heldout-3.mjs`, `tests/voice-heldout-4.mjs`, `tests/voice-heldout-5.mjs` (fresh set, frozen before the parser change), `tests/voice-learn-smoke.mjs`, `tests/voice-baseline/`.
+
+## Key-free path (default)
+
+- Without any outside key, the phone or computer's own listening (browser speech recognition) gives the words, and the parser turns them into a bill for the member to check. The speech service route stays off and needs no key.
+- The parser knows Hinglish, Hindi, Marathi and Gujarati words for common items, number words (including half, quarter, pauna and sawa forms), dozen and packet units, and common mis-hearings. Customer and item names are matched against the shop's own names by sound, and a name that sounds like a common item word is not used as an item.
+- Nothing is sent anywhere for this. No audio is stored.
+
+## Chotu's learner (on by default)
+
+- Each bill the member saves teaches the learner which spoken word meant which item or customer. A bill that was confirmed without change counts too. Only the word (in Roman letters) and the item or customer id are kept, never audio.
+- A meaning is used only after two confirmations, and recent confirmations count more (half-life 60 days). One wrong edit never takes effect on its own, and a meaning must be at least 1.5 times stronger than any other meaning for the same word.
+- Storage is per shop, in this browser, capped at 200 heard words with up to 4 meanings each. Older entries from the previous version move over once and are used only after a fresh confirmation.
+- Where to see and reset it: Settings, card "what Chotu learned" (owner only). The text is in English, Hindi, Marathi and Gujarati. Reset clears the learner for that shop in this browser.
+- Not learned yet: unit habits (quantity words such as packet or dozen keep their fixed meanings). Learning is local only; Supabase sync was not added, so nothing new is stored in the database and no SQL is needed.
 
 ## Rules
 
@@ -36,9 +52,17 @@ A shopkeeper taps the mic and speaks Hindi, Marathi, Gujarati or English (or a m
 - Repeated number ("X and Y three three", "બે બે"): fixed. Items with no number of their own take the repeated number that follows the list.
 - Honest limit: the phrases in these sets were written by the same person who wrote the parser, so they are not a stranger's speech. Real shop speech will be checked only with the live speech key or real use.
 
+- `tests/voice-heldout-5.mjs`: a new 182-phrase set (languages en, hi, mr, gu, Hinglish; sha256 d95df50bc1c30de36d53d78dbba7d0cf446235413f19df29ed6c3728646ab9fa), written and frozen before the parser change. Before the change: 95 of 182 (52%). After: 131 of 182 (72%). After by language: en 28/47, hi 27/37, mr 25/33, gu 21/32, hg 23/33. Caveat: some words added to the parser after the set was frozen are also in this set (jaggery, besan, poha, rava, jeera, sabudana, toor, coconut, maggi, parle, dettol, eggs, butter, dozen, sawa, pauna), so the 72% is not a clean test of those words. The 52% is the baseline on the same set.
+- `tests/voice-learn-smoke.mjs`: 26 of 26 pass (learns after two confirmations, one bad edit does not apply, old confirmations fade, reset works, storage cap holds, shops kept apart, old entries need a fresh confirmation, the Settings card shows to the owner only).
+- Tuning sets after the change: `voice-accuracy` 158 of 158, `voice-heldout` 39 of 39, `voice-heldout-2` 27 of 27, `voice-heldout-3` 29 of 29, `voice-heldout-4` 21 of 21. These were used for tuning, so they are not clean tests. `voice-smoke` 49 of 49.
+- Real microphone accuracy has not been tested by the builder. Only the phrase sets above were checked, typed as text.
+
 ## Not done
 
 - The speech key has not been tried on a live call (needs the member's key in the Worker secrets).
+- Real microphone accuracy: not tested (phrase sets only).
+- Learner sync to the database: not done (kept local, on purpose, to avoid a new SQL patch).
+- Unit habits are not learned (see the learner section).
 - The rate limit is per person, not per shop; a shared shop login can use the same 20 a minute.
 
 ## Manual steps for the member

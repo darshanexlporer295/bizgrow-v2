@@ -102,17 +102,37 @@
     haldi: ['haldi', 'haldee', 'हळद', 'हळदी', 'હળદર'],
     chilli: ['chilli', 'chili', 'mirchi', 'mirch', 'मिरची', 'મરચું'],
     bread: ['bread', 'pav', 'pao', 'ब्रेड', 'पाव', 'બ્રેડ'],
+    // Common grocery items in the four languages. Each group's first word is its English name.
+    jaggery: ['jaggery', 'jaggary', 'gud', 'gur', 'goor', 'gul', 'गुड़', 'गुड', 'गूळ', 'गूड', 'गुळ', 'ગોળ'],
+    besan: ['besan', 'besan', 'bessan', 'besen', 'besn', 'बेसन', 'बेसण', 'બેસન', 'બેસણ'],
+    poha: ['poha', 'pohe', 'pohay', 'पोहा', 'पोहे', 'પોહા', 'પોઆ'],
+    rava: ['rava', 'rawa', 'suji', 'sooji', 'soji', 'semolina', 'रवा', 'रवो', 'सूजी', 'सुजी', 'રવો', 'સોજી'],
+    jeera: ['jeera', 'jira', 'zeera', 'cumin', 'जीरा', 'जिरे', 'जीरे', 'જીરું', 'જીરૂ'],
+    sabudana: ['sabudana', 'sabudhana', 'saboodana', 'sagodana', 'साबुदाणा', 'साबूदाणा', 'સાબુદાણા'],
+    toor: ['toor', 'tur', 'tuar', 'tuvar', 'tuwar', 'arhar', 'arhad', 'तूर', 'तुअर', 'तुवर', 'तुवेर', 'તુવેર'],
+    coconut: ['coconut', 'nariyal', 'nariyel', 'naariyal', 'नारियल', 'नारळ', 'खोबरेल', 'નારિયેળ', 'નાળિયેળ'],
+    maggi: ['maggi', 'maggie', 'maggy', 'magi', 'noodles', 'noodle', 'nudls', 'मैगी', 'मॅगी', 'नूडल्स', 'મેગી', 'નૂડલ્સ'],
+    parle: ['parle', 'parley', 'parleg', 'पार्ले', 'पारले', 'પાર્લે'],
+    dettol: ['dettol', 'detol', 'dettal', 'डेटॉल', 'डेटोल', 'ડેટોલ'],
+    eggs: ['eggs', 'egg', 'anda', 'ande', 'andi', 'अंडा', 'अंडे', 'अंडी', 'ઈંડા', 'ઇંડા', 'ઈંડું', 'ઇંડુ'],
+    butter: ['butter', 'makhan', 'makkhan', 'मक्खन', 'माखन', 'लोणी', 'માખણ', 'બટર'],
   };
-  var SYN_R = {}, SYN_S = {};
+  // Extra English names that belong to an existing group (the product name is spoken in English)
+  SYN_SRC.haldi = (SYN_SRC.haldi || []).concat(['turmeric']);
+  var SYN_R = {}, SYN_S = {}, SYN_AMBIG = {};
   Object.keys(SYN_SRC).forEach(function (canon) {
     SYN_SRC[canon].forEach(function (form) {
       var r = toRoman(form);
       if (!r) return;
       SYN_R[r] = canon;
       var k = skel(r);
-      if (k.length >= 2 && !SYN_S.hasOwnProperty(k)) SYN_S[k] = canon;
+      if (k.length < 2) return;
+      // A sound key that two different items share is not used for sound matching (for example 'tel' oil and 'tur' toor both give 'tl')
+      if (SYN_S.hasOwnProperty(k) && SYN_S[k] !== canon) SYN_AMBIG[k] = true;
+      else if (!SYN_S.hasOwnProperty(k)) SYN_S[k] = canon;
     });
   });
+  Object.keys(SYN_AMBIG).forEach(function (k) { delete SYN_S[k]; });
   // Canonical form of a word: its English name if it is a known synonym, otherwise itself.
   function canon(r) {
     if (SYN_R.hasOwnProperty(r)) return SYN_R[r];
@@ -157,7 +177,9 @@
     [800, ['aathshe', 'aatshe', 'आठशे', 'આઠસો']],
     [900, ['naushe', 'naoshe', 'naushe', 'नऊशे', 'नवशे', 'નવસો']],
     [0.25, ['paav', 'पाव', 'પાવ']],
-    [0.5, ['adha', 'aadha', 'half', 'आधा', 'आधी', 'अर्धा', 'અડધો', 'અડધું']],
+    [0.5, ['adha', 'aadha', 'aadhe', 'aadhi', 'adhe', 'adhi', 'half', 'ardha', 'आधा', 'आधी', 'आधे', 'अर्धा', 'अर्धी', 'અડધો', 'અડધું', 'અડધા', 'અડધી']],
+    [0.75, ['pauna', 'paune', 'पौना', 'पौने', 'પોણો', 'પોણા']],
+    [1.25, ['sawa', 'savaa', 'sava', 'सवा', 'સવા']],
     [1.5, ['dedh', 'डेढ़', 'डेढ', 'दीड', 'દોઢ', 'ડેઢ']],
     [2.5, ['dhai', 'dhaai', 'ढाई', 'अढ़ाई', 'अडीच', 'અઢી']]
   ];
@@ -169,7 +191,8 @@
     });
   });
   var MULT_R = {};
-  [[100, ['sau', 'so', 'सौ', 'सो', 'સો']], [1000, ['hazaar', 'hazar', 'हजार', 'हज़ार', 'હજાર']], [100000, ['lakh', 'लाख', 'લાખ']]]
+  [[100, ['sau', 'so', 'सौ', 'सो', 'સો']], [1000, ['hazaar', 'hazar', 'हजार', 'हज़ार', 'હજાર']], [100000, ['lakh', 'लाख', 'લાખ']],
+    [12, ['dozen', 'darjan', 'darjen', 'dazan', 'dozan', 'dzn', 'दर्जन', 'डझन', 'डजन', 'ડઝન', 'ડજન']]]
     .forEach(function (row) { row[1].forEach(function (f) { MULT_R[toRoman(f)] = row[0]; }); });
 
   function mkSet(words) {
@@ -210,6 +233,12 @@
     'daalo', 'dalo', 'daalna', 'डालो', 'डाला', 'डालना', 'स्टॉकमध्ये', 'स्टॉकमध्ये', 'टाका', 'टाकायचा', 'टाकायचे']);
   var CASH = mkSet(['cash', 'naqad', 'nakad', 'nagad', 'naqd', 'rokad', 'rokda', 'roka', 'रोख', 'रोकड़', 'रोकड', 'नकद', 'नगद',
     'कैश', 'रोकडा', 'રોકડ', 'રોકડા', 'નકદ', 'કેશ']);
+  // Extra unit words: short gram and litre spellings, packs, bottles and tins
+  ['grm', 'grms', 'gr', 'kgm', 'kgms', 'ltrs', 'litr', 'pkt', 'pkts', 'packs', 'bottle', 'bottles', 'botal', 'bottal',
+    'dabba', 'dabba', 'dabbe', 'डब्बा', 'डबा', 'बॉटल', 'बाटली', 'बोतल', 'पॅकेट', 'पाकीट', 'पाकिट', 'पॅक', 'पीस', 'डब्बे',
+    'ડબ્બો', 'ડબ્બા', 'બોટલ', 'પીસ', 'કિલોગ્રામ']
+    // Exact spellings only (no fuzzy match): a fuzzy 'dabaa' would take the number word 'dahaa' (ten)
+    .forEach(function (w) { var rr = toRoman(w); if (rr) UNITS.set[rr] = true; });
   // Words that mean "paid" or "money received" (kept apart from the Latin list above)
   var UPI = mkSet(['upi', 'online', 'यूपीआई', 'ऑनलाइन', 'ઓનલાઇન', 'ઓનલાઈન', 'gpay', 'phonepe', 'paytm']);
   var FILLER = {};
@@ -289,12 +318,21 @@
     return out;
   }
 
+  // Item names go through the item synonyms; customer names are kept as spoken (a customer called Gita is not 'gud')
   function nameWords(name) {
     var key = String(name);
     if (!NW_CACHE.hasOwnProperty(key)) {
       NW_CACHE[key] = splitName(key).filter(function (w) { return w.length >= 2; }).map(canon);
     }
     return NW_CACHE[key];
+  }
+  var RAW_CACHE = {};
+  function personWords(name) {
+    var key = String(name);
+    if (!RAW_CACHE.hasOwnProperty(key)) {
+      RAW_CACHE[key] = splitName(key).filter(function (w) { return w.length >= 2; });
+    }
+    return RAW_CACHE[key];
   }
   function activeProducts() {
     return ((B.S && B.S.products) || []).filter(function (p) { return p && !p.deleted_at && p.name; });
@@ -327,7 +365,7 @@
     var prods = activeProducts(), custs = activeCustomers(), fixes = B.fixes || {};
     // True when a spoken word is a close match to one of the customers' name words
     var custWords = [];
-    custs.forEach(function (c) { nameWords(c.name).forEach(function (w) { if (w.length >= 3) custWords.push(w); }); });
+    custs.forEach(function (c) { personWords(c.name).forEach(function (w) { if (w.length >= 3) custWords.push(w); }); });
     function nameHit(r) {
       for (var k = 0; k < custWords.length; k++) { if (wordScore(r, custWords[k]) >= 0.85) return true; }
       return false;
@@ -428,13 +466,21 @@
     });
 
     // 6. Lines, merging the same product
-    var seen = {};
+    var seen = {}, expl = {}, prevTok = null;
     prodTok.forEach(function (pt) {
       var top = pt.cands[0].p;
       var alts = pt.cands.slice(0, 3).map(function (c) {
         return { product_id: c.p.id, name: c.p.name, price: c.p.price, cost: c.p.cost, stock: c.p.stock, score: Math.round(c.score * 100) / 100 };
       });
+      // Two spoken words for one item name in a row ("toor dal", "parle g biscuits") are one item, not two
+      var sameRun = prevTok && prevTok.top === top.id && pt.i - prevTok.i <= 2;
+      prevTok = { top: top.id, i: pt.i };
+      if (sameRun) {
+        if (pt.explicit && !expl[top.id]) { seen[top.id].qty = pt.qty; expl[top.id] = true; }
+        return;
+      }
       if (seen[top.id]) { seen[top.id].qty += pt.qty; return; }
+      if (pt.explicit) expl[top.id] = true;
       seen[top.id] = { product_id: top.id, name: top.name, price: top.price, cost: top.cost, qty: pt.qty,
         stock: top.stock, heard: T[pt.i].raw, score: pt.cands[0].score, alts: alts };
       out.lines.push(seen[top.id]);
@@ -444,7 +490,7 @@
     var fullText = ' ' + T.map(function (t) { return t.r; }).join(' ') + ' ';
     var found = [];
     custs.forEach(function (c) {
-      var best = 0, tok = -1, full = splitName(c.name).join(' '), words = nameWords(c.name).filter(function (w) { return w.length >= 3; });
+      var best = 0, tok = -1, full = splitName(c.name).join(' '), words = personWords(c.name).filter(function (w) { return w.length >= 3; });
       if (full && fullText.indexOf(' ' + full + ' ') >= 0) { best = 1; }
       for (i = 0; i < n; i++) {
         if (kind[i]) continue;

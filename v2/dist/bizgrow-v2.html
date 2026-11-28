@@ -3843,17 +3843,37 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     haldi: ['haldi', 'haldee', 'हळद', 'हळदी', 'હળદર'],
     chilli: ['chilli', 'chili', 'mirchi', 'mirch', 'मिरची', 'મરચું'],
     bread: ['bread', 'pav', 'pao', 'ब्रेड', 'पाव', 'બ્રેડ'],
+    // Common grocery items in the four languages. Each group's first word is its English name.
+    jaggery: ['jaggery', 'jaggary', 'gud', 'gur', 'goor', 'gul', 'गुड़', 'गुड', 'गूळ', 'गूड', 'गुळ', 'ગોળ'],
+    besan: ['besan', 'besan', 'bessan', 'besen', 'besn', 'बेसन', 'बेसण', 'બેસન', 'બેસણ'],
+    poha: ['poha', 'pohe', 'pohay', 'पोहा', 'पोहे', 'પોહા', 'પોઆ'],
+    rava: ['rava', 'rawa', 'suji', 'sooji', 'soji', 'semolina', 'रवा', 'रवो', 'सूजी', 'सुजी', 'રવો', 'સોજી'],
+    jeera: ['jeera', 'jira', 'zeera', 'cumin', 'जीरा', 'जिरे', 'जीरे', 'જીરું', 'જીરૂ'],
+    sabudana: ['sabudana', 'sabudhana', 'saboodana', 'sagodana', 'साबुदाणा', 'साबूदाणा', 'સાબુદાણા'],
+    toor: ['toor', 'tur', 'tuar', 'tuvar', 'tuwar', 'arhar', 'arhad', 'तूर', 'तुअर', 'तुवर', 'तुवेर', 'તુવેર'],
+    coconut: ['coconut', 'nariyal', 'nariyel', 'naariyal', 'नारियल', 'नारळ', 'खोबरेल', 'નારિયેળ', 'નાળિયેળ'],
+    maggi: ['maggi', 'maggie', 'maggy', 'magi', 'noodles', 'noodle', 'nudls', 'मैगी', 'मॅगी', 'नूडल्स', 'મેગી', 'નૂડલ્સ'],
+    parle: ['parle', 'parley', 'parleg', 'पार्ले', 'पारले', 'પાર્લે'],
+    dettol: ['dettol', 'detol', 'dettal', 'डेटॉल', 'डेटोल', 'ડેટોલ'],
+    eggs: ['eggs', 'egg', 'anda', 'ande', 'andi', 'अंडा', 'अंडे', 'अंडी', 'ઈંડા', 'ઇંડા', 'ઈંડું', 'ઇંડુ'],
+    butter: ['butter', 'makhan', 'makkhan', 'मक्खन', 'माखन', 'लोणी', 'માખણ', 'બટર'],
   };
-  var SYN_R = {}, SYN_S = {};
+  // Extra English names that belong to an existing group (the product name is spoken in English)
+  SYN_SRC.haldi = (SYN_SRC.haldi || []).concat(['turmeric']);
+  var SYN_R = {}, SYN_S = {}, SYN_AMBIG = {};
   Object.keys(SYN_SRC).forEach(function (canon) {
     SYN_SRC[canon].forEach(function (form) {
       var r = toRoman(form);
       if (!r) return;
       SYN_R[r] = canon;
       var k = skel(r);
-      if (k.length >= 2 && !SYN_S.hasOwnProperty(k)) SYN_S[k] = canon;
+      if (k.length < 2) return;
+      // A sound key that two different items share is not used for sound matching (for example 'tel' oil and 'tur' toor both give 'tl')
+      if (SYN_S.hasOwnProperty(k) && SYN_S[k] !== canon) SYN_AMBIG[k] = true;
+      else if (!SYN_S.hasOwnProperty(k)) SYN_S[k] = canon;
     });
   });
+  Object.keys(SYN_AMBIG).forEach(function (k) { delete SYN_S[k]; });
   // Canonical form of a word: its English name if it is a known synonym, otherwise itself.
   function canon(r) {
     if (SYN_R.hasOwnProperty(r)) return SYN_R[r];
@@ -3898,7 +3918,9 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     [800, ['aathshe', 'aatshe', 'आठशे', 'આઠસો']],
     [900, ['naushe', 'naoshe', 'naushe', 'नऊशे', 'नवशे', 'નવસો']],
     [0.25, ['paav', 'पाव', 'પાવ']],
-    [0.5, ['adha', 'aadha', 'half', 'आधा', 'आधी', 'अर्धा', 'અડધો', 'અડધું']],
+    [0.5, ['adha', 'aadha', 'aadhe', 'aadhi', 'adhe', 'adhi', 'half', 'ardha', 'आधा', 'आधी', 'आधे', 'अर्धा', 'अर्धी', 'અડધો', 'અડધું', 'અડધા', 'અડધી']],
+    [0.75, ['pauna', 'paune', 'पौना', 'पौने', 'પોણો', 'પોણા']],
+    [1.25, ['sawa', 'savaa', 'sava', 'सवा', 'સવા']],
     [1.5, ['dedh', 'डेढ़', 'डेढ', 'दीड', 'દોઢ', 'ડેઢ']],
     [2.5, ['dhai', 'dhaai', 'ढाई', 'अढ़ाई', 'अडीच', 'અઢી']]
   ];
@@ -3910,7 +3932,8 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     });
   });
   var MULT_R = {};
-  [[100, ['sau', 'so', 'सौ', 'सो', 'સો']], [1000, ['hazaar', 'hazar', 'हजार', 'हज़ार', 'હજાર']], [100000, ['lakh', 'लाख', 'લાખ']]]
+  [[100, ['sau', 'so', 'सौ', 'सो', 'સો']], [1000, ['hazaar', 'hazar', 'हजार', 'हज़ार', 'હજાર']], [100000, ['lakh', 'लाख', 'લાખ']],
+    [12, ['dozen', 'darjan', 'darjen', 'dazan', 'dozan', 'dzn', 'दर्जन', 'डझन', 'डजन', 'ડઝન', 'ડજન']]]
     .forEach(function (row) { row[1].forEach(function (f) { MULT_R[toRoman(f)] = row[0]; }); });
 
   function mkSet(words) {
@@ -3951,6 +3974,12 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     'daalo', 'dalo', 'daalna', 'डालो', 'डाला', 'डालना', 'स्टॉकमध्ये', 'स्टॉकमध्ये', 'टाका', 'टाकायचा', 'टाकायचे']);
   var CASH = mkSet(['cash', 'naqad', 'nakad', 'nagad', 'naqd', 'rokad', 'rokda', 'roka', 'रोख', 'रोकड़', 'रोकड', 'नकद', 'नगद',
     'कैश', 'रोकडा', 'રોકડ', 'રોકડા', 'નકદ', 'કેશ']);
+  // Extra unit words: short gram and litre spellings, packs, bottles and tins
+  ['grm', 'grms', 'gr', 'kgm', 'kgms', 'ltrs', 'litr', 'pkt', 'pkts', 'packs', 'bottle', 'bottles', 'botal', 'bottal',
+    'dabba', 'dabba', 'dabbe', 'डब्बा', 'डबा', 'बॉटल', 'बाटली', 'बोतल', 'पॅकेट', 'पाकीट', 'पाकिट', 'पॅक', 'पीस', 'डब्बे',
+    'ડબ્બો', 'ડબ્બા', 'બોટલ', 'પીસ', 'કિલોગ્રામ']
+    // Exact spellings only (no fuzzy match): a fuzzy 'dabaa' would take the number word 'dahaa' (ten)
+    .forEach(function (w) { var rr = toRoman(w); if (rr) UNITS.set[rr] = true; });
   // Words that mean "paid" or "money received" (kept apart from the Latin list above)
   var UPI = mkSet(['upi', 'online', 'यूपीआई', 'ऑनलाइन', 'ઓનલાઇન', 'ઓનલાઈન', 'gpay', 'phonepe', 'paytm']);
   var FILLER = {};
@@ -4030,12 +4059,21 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     return out;
   }
 
+  // Item names go through the item synonyms; customer names are kept as spoken (a customer called Gita is not 'gud')
   function nameWords(name) {
     var key = String(name);
     if (!NW_CACHE.hasOwnProperty(key)) {
       NW_CACHE[key] = splitName(key).filter(function (w) { return w.length >= 2; }).map(canon);
     }
     return NW_CACHE[key];
+  }
+  var RAW_CACHE = {};
+  function personWords(name) {
+    var key = String(name);
+    if (!RAW_CACHE.hasOwnProperty(key)) {
+      RAW_CACHE[key] = splitName(key).filter(function (w) { return w.length >= 2; });
+    }
+    return RAW_CACHE[key];
   }
   function activeProducts() {
     return ((B.S && B.S.products) || []).filter(function (p) { return p && !p.deleted_at && p.name; });
@@ -4068,7 +4106,7 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     var prods = activeProducts(), custs = activeCustomers(), fixes = B.fixes || {};
     // True when a spoken word is a close match to one of the customers' name words
     var custWords = [];
-    custs.forEach(function (c) { nameWords(c.name).forEach(function (w) { if (w.length >= 3) custWords.push(w); }); });
+    custs.forEach(function (c) { personWords(c.name).forEach(function (w) { if (w.length >= 3) custWords.push(w); }); });
     function nameHit(r) {
       for (var k = 0; k < custWords.length; k++) { if (wordScore(r, custWords[k]) >= 0.85) return true; }
       return false;
@@ -4169,13 +4207,21 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     });
 
     // 6. Lines, merging the same product
-    var seen = {};
+    var seen = {}, expl = {}, prevTok = null;
     prodTok.forEach(function (pt) {
       var top = pt.cands[0].p;
       var alts = pt.cands.slice(0, 3).map(function (c) {
         return { product_id: c.p.id, name: c.p.name, price: c.p.price, cost: c.p.cost, stock: c.p.stock, score: Math.round(c.score * 100) / 100 };
       });
+      // Two spoken words for one item name in a row ("toor dal", "parle g biscuits") are one item, not two
+      var sameRun = prevTok && prevTok.top === top.id && pt.i - prevTok.i <= 2;
+      prevTok = { top: top.id, i: pt.i };
+      if (sameRun) {
+        if (pt.explicit && !expl[top.id]) { seen[top.id].qty = pt.qty; expl[top.id] = true; }
+        return;
+      }
       if (seen[top.id]) { seen[top.id].qty += pt.qty; return; }
+      if (pt.explicit) expl[top.id] = true;
       seen[top.id] = { product_id: top.id, name: top.name, price: top.price, cost: top.cost, qty: pt.qty,
         stock: top.stock, heard: T[pt.i].raw, score: pt.cands[0].score, alts: alts };
       out.lines.push(seen[top.id]);
@@ -4185,7 +4231,7 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     var fullText = ' ' + T.map(function (t) { return t.r; }).join(' ') + ' ';
     var found = [];
     custs.forEach(function (c) {
-      var best = 0, tok = -1, full = splitName(c.name).join(' '), words = nameWords(c.name).filter(function (w) { return w.length >= 3; });
+      var best = 0, tok = -1, full = splitName(c.name).join(' '), words = personWords(c.name).filter(function (w) { return w.length >= 3; });
       if (full && fullText.indexOf(' ' + full + ' ') >= 0) { best = 1; }
       for (i = 0; i < n; i++) {
         if (kind[i]) continue;
@@ -4260,6 +4306,227 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
   };
   B.setFixes = function (map) { B.fixes = map && typeof map === 'object' ? map : {}; };
   B.toRoman = toRoman;
+})();
+
+</script><script>
+/* BizGrow v2: Chotu's learner. On by default, per shop, kept in this browser only.
+   Every bill the member saves teaches it which spoken word meant which item or customer.
+   Only words and ids are kept, never audio. A word is used only after two confirmations
+   (recent ones count more), and a single wrong edit never takes effect on its own.
+   Storage is capped, and the owner can see and reset what was learned in Settings. */
+(function () {
+  'use strict';
+  var B = window.BGV2; if (!B) return;
+
+  var PREFIX = 'bg_v2_learn_';
+  var LEGACY = 'bg_v2_fix_';
+  var MAX_WORDS = 200;      // heard words kept per shop
+  var MAX_CANDS = 4;        // candidate meanings kept per heard word
+  var THRESH = 1.8;         // weight needed before a meaning is used (two fresh confirmations)
+  var HALF_LIFE_DAYS = 60;  // older confirmations count for less
+  var DAY = 86400000;
+
+  // Pure logic. storage needs getItem, setItem, removeItem (window.localStorage in the app, a Map in tests).
+  function makeLearner(storage) {
+    function key(shopId) { return PREFIX + (shopId || 'shop'); }
+    function legacyKey(shopId) { return LEGACY + (shopId || 'shop'); }
+    function fresh() { return { v: 1, e: {} }; }
+
+    function read(shopId) {
+      var st = null;
+      try { st = JSON.parse(storage.getItem(key(shopId)) || 'null'); } catch (e) { st = null; }
+      if (!st || typeof st !== 'object' || !st.e || typeof st.e !== 'object') return fresh();
+      return st;
+    }
+    function write(shopId, st) {
+      var words = Object.keys(st.e);
+      // Bounded storage: keep the words with the most recent use, drop the rest.
+      if (words.length > MAX_WORDS) {
+        words.sort(function (a, b) { return (st.e[b].t || 0) - (st.e[a].t || 0); });
+        words.slice(MAX_WORDS).forEach(function (w) { delete st.e[w]; });
+      }
+      try { storage.setItem(key(shopId), JSON.stringify(st)); return true; } catch (e) { return false; }
+    }
+    function weightOf(c, now) {
+      var ageDays = Math.max(0, now - (c.t || 0)) / DAY;
+      return (c.n || 0) * Math.pow(0.5, ageDays / HALF_LIFE_DAYS);
+    }
+    function okWord(h) { return typeof h === 'string' && h.length >= 2 && h.length <= 40 && h.indexOf(' ') < 0; }
+
+    // Judge one heard word: best meaning, and whether it is strong enough to use.
+    function judge(ent, now) {
+      var best = null, bestW = 0, total = 0;
+      Object.keys(ent.c || {}).forEach(function (ck) {
+        var c = ent.c[ck], w = weightOf(c, now);
+        total += w;
+        if (w > bestW) { bestW = w; best = ck; }
+      });
+      var others = total - bestW;
+      var use = !!best && bestW >= THRESH && bestW >= 1.5 * others;
+      if (!use) return null;
+      var parts = best.split(':');
+      return { k: parts[0], id: +parts[1], w: bestW };
+    }
+
+    // Record confirmed or edited results. events: [{ h: heard word (roman), k: 'p' product | 'c' customer, id }]
+    function record(shopId, events, now) {
+      now = now || Date.now();
+      var st = read(shopId);
+      (events || []).forEach(function (ev) {
+        if (!ev || !okWord(ev.h) || (ev.k !== 'p' && ev.k !== 'c') || !(+ev.id > 0)) return;
+        var ent = st.e[ev.h] || (st.e[ev.h] = { c: {}, t: 0 });
+        var ck = ev.k + ':' + (+ev.id);
+        var c = ent.c[ck] || (ent.c[ck] = { n: 0, t: 0 });
+        c.n = Math.min(50, (c.n || 0) + 1);
+        c.t = now;
+        ent.t = now;
+        var keys = Object.keys(ent.c);
+        if (keys.length > MAX_CANDS) {
+          keys.sort(function (a, b) { return weightOf(ent.c[b], now) - weightOf(ent.c[a], now); });
+          keys.slice(MAX_CANDS).forEach(function (k2) { delete ent.c[k2]; });
+        }
+      });
+      write(shopId, st);
+      return st;
+    }
+
+    // The map the parser uses: heard word -> { k, id } for meanings that passed the bar.
+    function mapping(shopId, now) {
+      now = now || Date.now();
+      var st = read(shopId), out = {};
+      Object.keys(st.e).forEach(function (h) {
+        var j = judge(st.e[h], now);
+        if (j) out[h] = { k: j.k, id: j.id };
+      });
+      return out;
+    }
+
+    // Plain list for the Settings card. learned: used now. pending: seen but not yet confirmed twice.
+    function view(shopId, now) {
+      now = now || Date.now();
+      var st = read(shopId), learned = [], pending = 0;
+      Object.keys(st.e).forEach(function (h) {
+        var j = judge(st.e[h], now);
+        if (j) learned.push({ h: h, k: j.k, id: j.id, n: st.e[h].c[j.k + ':' + j.id].n || 0 });
+        else pending++;
+      });
+      learned.sort(function (a, b) { return a.h < b.h ? -1 : a.h > b.h ? 1 : 0; });
+      return { learned: learned, pending: pending };
+    }
+
+    function reset(shopId) {
+      try { storage.removeItem(key(shopId)); } catch (e) { /* nothing to remove */ }
+      try { storage.removeItem(legacyKey(shopId)); } catch (e) { /* nothing to remove */ }
+      return true;
+    }
+
+    // Old single-edit entries from the previous version: each becomes one event, so it is used only
+    // after the member confirms it again.
+    function migrate(shopId, legacyMap, now) {
+      if (!legacyMap || typeof legacyMap !== 'object') return 0;
+      var events = Object.keys(legacyMap).map(function (h) {
+        var v = legacyMap[h] || {};
+        return { h: h, k: v.k === 'c' ? 'c' : 'p', id: +v.id };
+      });
+      record(shopId, events, now || Date.now());
+      return events.length;
+    }
+
+    return { record: record, mapping: mapping, view: view, reset: reset, migrate: migrate,
+      read: read, write: write, judge: judge, weightOf: weightOf, legacyKey: legacyKey,
+      MAX_WORDS: MAX_WORDS, THRESH: THRESH };
+  }
+
+  B.Learn = { make: makeLearner };
+
+  function storageOrNull() { try { return window.localStorage; } catch (e) { return null; } }
+  var mem = {};
+  var memStore = { getItem: function (k) { return mem[k] || null; }, setItem: function (k, v) { mem[k] = String(v); }, removeItem: function (k) { delete mem[k]; } };
+  var real = storageOrNull();
+  B.learner = makeLearner(real || memStore);
+
+  function shopId() { return (B.S && B.S.me && B.S.me.shop && B.S.me.shop.id) || 'shop'; }
+
+  // Load the learned map into the parser. Old single-edit entries are moved over once.
+  B.loadLearned = function () {
+    try {
+      var id = shopId();
+      var old = null;
+      try { old = JSON.parse((real && real.getItem(LEGACY + id)) || 'null'); } catch (e) { old = null; }
+      if (old && typeof old === 'object') {
+        B.learner.migrate(id, old);
+        try { real.removeItem(LEGACY + id); } catch (e) { /* keep going */ }
+      }
+      B.setFixes(B.learner.mapping(id));
+    } catch (e) { B.setFixes({}); }
+  };
+
+  // Called after a bill is saved: every line and the customer teach the learner.
+  B.learnFromSale = function (lines, party, partyHeard) {
+    var ev = [];
+    (lines || []).forEach(function (l) {
+      if (l && l.heard && l.product_id) ev.push({ h: B.toRoman(l.heard), k: 'p', id: l.product_id });
+    });
+    if (party && party.id && partyHeard) ev.push({ h: B.toRoman(partyHeard), k: 'c', id: party.id });
+    try { B.learner.record(shopId(), ev); B.loadLearned(); } catch (e) { /* learning is best effort */ }
+  };
+
+  // ---- text for the Settings card (en, hi, mr, gu) ----
+  var TXT = {
+    en: { v2_learn_title: '{name} learned', v2_learn_sub: 'Chotu learns from bills you save. Only words are kept, never your voice. Kept in this browser only.',
+      v2_learn_says: 'You say "{heard}" for {name}', v2_learn_none: 'Nothing learned yet. Save a few bills and it will start.',
+      v2_learn_pending: '{n} more word(s) are waiting for one more confirmation.', v2_learn_reset: 'Reset what {name} learned',
+      v2_learn_done: 'Cleared. Chotu starts fresh.', v2_learn_cust: 'customer' },
+    hi: { v2_learn_title: '{name} ने जो सीखा', v2_learn_sub: 'Chotu आपके सहेजे गए बिलों से सीखता है। सिर्फ शब्द रखे जाते हैं, आवाज़ नहीं। सिर्फ इसी ब्राउज़र में रहता है।',
+      v2_learn_says: 'आप "{heard}" बोलते हैं, मतलब {name}', v2_learn_none: 'अभी कुछ नहीं सीखा। कुछ बिल सहेजें, तब शुरू होगा।',
+      v2_learn_pending: '{n} और शब्द एक और पुष्टि का इंतज़ार कर रहे हैं।', v2_learn_reset: '{name} का सीखा हुआ मिटाएं',
+      v2_learn_done: 'मिटा दिया गया। Chotu नए सिरे से शुरू करता है।', v2_learn_cust: 'ग्राहक' },
+    mr: { v2_learn_title: '{name} ने जे शिकले', v2_learn_sub: 'Chotu तुम्ही सेव केलेल्या बिलांवरून शिकतो. फक्त शब्द ठेवले जातात, आवाज नाही. फक्त याच ब्राउझरमध्ये राहते.',
+      v2_learn_says: 'तुम्ही "{heard}" म्हणता, म्हणजे {name}', v2_learn_none: 'अजून काही शिकलेले नाही. काही बिले सेव्ह करा, मग सुरू होईल.',
+      v2_learn_pending: '{n} आणखी शब्द एका पुष्टीची वाट पाहत आहेत.', v2_learn_reset: '{name} ने शिकलेले पुसा',
+      v2_learn_done: 'पुसले. Chotu नव्याने सुरू होतो.', v2_learn_cust: 'ग्राहक' },
+    gu: { v2_learn_title: '{name} એ જે શીખ્યું', v2_learn_sub: 'Chotu તમે સેવ કરેલા બિલ પરથી શીખે છે. ફક્ત શબ્દો રાખવામાં આવે છે, અવાજ નહીં. ફક્ત આ બ્રાઉઝરમાં રહે છે.',
+      v2_learn_says: 'તમે "{heard}" કહો છો, એટલે {name}', v2_learn_none: 'હજી કંઈ શીખ્યું નથી. થોડાં બિલ સેવ કરો, પછી શરૂ થશે.',
+      v2_learn_pending: '{n} વધુ શબ્દો બીજી પુષ્ટિની રાહ જુએ છે.', v2_learn_reset: '{name} એ શીખેલું ભૂંસો',
+      v2_learn_done: 'ભૂંસી નાખ્યું. Chotu નવેસરથી શરૂ કરે છે.', v2_learn_cust: 'ગ્રાહક' }
+  };
+  window.I18N = window.I18N || {};
+  ['en', 'hi', 'mr', 'gu'].forEach(function (l) { window.I18N[l] = Object.assign(window.I18N[l] || {}, TXT[l]); });
+
+  // Settings card: what Chotu learned, plain words, with a reset button (owner only).
+  B.on('settings', function (v) {
+    if (!B.can('settings') || !v) return;
+    var id = shopId(), now = Date.now();
+    var info = B.learner.view(id, now);
+    var prods = B.S.products || [], custs = B.S.customers || [];
+    var name = B.assistant();
+    function nameOf(k, n) {
+      if (k === 'c') { var c = custs.filter(function (x) { return x.id === n; })[0]; return c ? c.name : ''; }
+      var p = prods.filter(function (x) { return x.id === n; })[0]; return p ? p.name : '';
+    }
+    var rows = info.learned.map(function (r) {
+      var nm = nameOf(r.k, r.id);
+      if (!nm) return '';
+      return '<li>' + B.esc(B.tx('v2_learn_says', { heard: r.h, name: nm })) + (r.k === 'c' ? ' (' + B.esc(B.tx('v2_learn_cust')) + ')' : '') + '</li>';
+    }).join('');
+    var body = rows ? '<ul class="small">' + rows + '</ul>' : '<p class="muted small">' + B.esc(B.tx('v2_learn_none')) + '</p>';
+    var pend = info.pending ? '<p class="muted small">' + B.esc(B.tx('v2_learn_pending', { n: info.pending })) + '</p>' : '';
+    var card = document.createElement('div');
+    card.className = 'card mt'; card.style.maxWidth = '640px'; card.setAttribute('data-learn-card', '1');
+    card.innerHTML = '<h3>' + B.esc(B.tx('v2_learn_title', { name: name })) + '</h3>' +
+      '<p class="muted small mb">' + B.esc(B.tx('v2_learn_sub')) + '</p>' + body + pend +
+      '<button class="btn sec" data-v2="learn-reset">' + B.esc(B.tx('v2_learn_reset', { name: name })) + '</button>';
+    v.appendChild(card);
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-v2="learn-reset"]'); if (!el) return;
+    if (!B.can('settings')) return;
+    B.learner.reset(shopId());
+    B.setFixes({});
+    B.toast(B.tx('v2_learn_done'));
+    try { B.render(); } catch (err) { /* the card refreshes on the next visit */ }
+  });
 })();
 
 </script><script>
@@ -4684,7 +4951,7 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     if (!B.can('sale')) { msg(B.tx('v2_view_only')); return; }
     if (!txt) { msg(B.tx('v2_nothing')); return; }
     if (!B.S.products || !B.S.products.length || !B.S.customers || !B.S.customers.length) { try { await B.refresh(); } catch (e) { /* use what we have */ } }
-    loadFixes();
+    B.loadLearned();
     var p = B.parse(txt);
     if (p.intent === 'payment') { msg(vt('not_pay')); return; }
     if (p.intent === 'stock_in') { msg(vt('not_stock')); return; }
@@ -4694,25 +4961,7 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
   }
   B.voiceReview = review;
 
-  // Corrections are learned per shop, in this browser only (no shop record change needed)
-  function fixKey() { return 'bg_v2_fix_' + ((B.S && B.S.me && B.S.me.shop && B.S.me.shop.id) || 'shop'); }
-  function loadFixes() {
-    var m = {};
-    try { m = JSON.parse(localStorage.getItem(fixKey()) || '{}') || {}; } catch (e) { m = {}; }
-    B.setFixes(m);
-  }
-  function saveFixes() {
-    var keys = Object.keys(B.fixes || {});
-    while (keys.length > 300) { delete B.fixes[keys.shift()]; }
-    try { localStorage.setItem(fixKey(), JSON.stringify(B.fixes || {})); } catch (e) { /* storage full: keep working without learning */ }
-  }
-  // The member picked a different item for a heard word: remember it. Picking the first guess again forgets it.
-  function learnLine(l, id) {
-    if (!l.heard) return;
-    if (id === l.autoId) { delete B.fixes[B.toRoman(l.heard)]; }
-    else { B.learnFix(l.heard, 'p', id); }
-    saveFixes();
-  }
+  // What Chotu learns is kept by v2-learn.js. It learns only from bills that are saved (see save).
 
   // ---- confirm sheet ----
   function openConfirm(p) {
@@ -4738,7 +4987,6 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
       if (k === 'party') {
         var id = +el.getAttribute('data-id'), pool = st.options.concat(st.partyAlts || []);
         st.party = id ? pool.filter(function (c) { return c.id === id; })[0] : null; st.choosing = false;
-        if (st.party && st.partyHeard && id !== st.partyAuto) { B.learnFix(st.partyHeard, 'c', id); saveFixes(); }
         paint(); return;
       }
       if (k === 'alt') {
@@ -4746,7 +4994,6 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
         var pick = line && line.alts.filter(function (a) { return a.product_id === pid; })[0];
         if (pick) {
           line.product_id = pick.product_id; line.name = pick.name; line.price = String(pick.price); line.stock = pick.stock;
-          learnLine(line, pid);
         }
         paint(); return;
       }
@@ -4862,6 +5109,7 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     if (st.override && B.can('stock_override')) body.stock_override = true;
     try {
       await B.api('/sales', 'POST', body);
+      try { B.learnFromSale(st.lines, st.party, st.partyHeard); } catch (le) { /* learning is best effort */ }
       o.close(); B.toast(B.tx('v2_saved'));
       await B.refresh(); B.render();
     } catch (e) {
