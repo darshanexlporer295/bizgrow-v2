@@ -7,6 +7,11 @@
 
   // Replace the plain download link with a button that saves a JSON file.
   B.on('privacy', function (v) {
+    // Chotu learner note (words only, on this phone, off switch in Settings).
+    var first = v.querySelector('.card');
+    if (first && !v.querySelector('[data-learn-note]') && B.tx('v2_learn_privacy') !== 'v2_learn_privacy') {
+      first.insertAdjacentHTML('beforebegin', '<div class="card" data-learn-note="1"><p class="muted small">' + esc(B.tx('v2_learn_privacy')) + '</p></div>');
+    }
     var a = v.querySelector('a[href="/api/privacy/download"]');
     if (!a) return;
     var card = a.closest('.card');

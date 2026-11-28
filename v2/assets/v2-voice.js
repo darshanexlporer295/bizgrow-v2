@@ -23,7 +23,7 @@
       noapi: 'Voice does not work in this browser. Type instead.',
       failed: 'Voice stopped. Tap the mic to try again, or type instead.',
       checking: 'Checking what you said…', retry: 'Online voice did not work. Speak again.',
-      mute_on: 'Hello sound: on (tap to mute)', mute_off: 'Hello sound: muted (tap to turn on)', alt_head: 'Not right? Tap the right one:', not_pay: 'I heard a payment. Payments said by voice are not saved yet. Please add it in the app.', not_stock: 'I heard stock being added. Stock added by voice is not saved yet. Please add it in the app.'
+      mute_on: 'Hello sound: on (tap to mute)', mute_off: 'Hello sound: muted (tap to turn on)', alt_head: 'Not right? Tap the right one:', guess_head: 'Best guess:', guess_yes: 'Yes, this one', check_guess: 'Please check {name}: tap "Yes, this one" or the right item.', not_pay: 'I heard a payment. Payments said by voice are not saved yet. Please add it in the app.', not_stock: 'I heard stock being added. Stock added by voice is not saved yet. Please add it in the app.'
     },
     hi: {
       greet: 'बोलिए?', bolo: 'Listening… bolo',
@@ -35,7 +35,7 @@
       noapi: 'इस ब्राउज़र में आवाज़ काम नहीं करती। लिखकर बताएं।',
       failed: 'आवाज़ रुक गई। माइक दबाकर फिर कोशिश करें, या लिखकर बताएं।',
       checking: 'आपकी बात जांची जा रही है…', retry: 'ऑनलाइन आवाज़ नहीं चली। फिर से बोलें।',
-      mute_on: 'नमस्ते की आवाज़: चालू (बंद करने के लिए दबाएं)', mute_off: 'नमस्ते की आवाज़: बंद (चालू करने के लिए दबाएं)', alt_head: 'सही नहीं है? सही वाले को दबाएँ:', not_pay: 'मैंने जमा की बात सुनी। आवाज़ से कहा गया जमा अभी सेव नहीं होता। कृपया ऐप में जोड़ें।', not_stock: 'मैंने स्टॉक जोड़ने की बात सुनी। आवाज़ से जोड़ा गया स्टॉक अभी सेव नहीं होता। कृपया ऐप में जोड़ें।'
+      mute_on: 'नमस्ते की आवाज़: चालू (बंद करने के लिए दबाएं)', mute_off: 'नमस्ते की आवाज़: बंद (चालू करने के लिए दबाएं)', alt_head: 'सही नहीं है? सही वाले को दबाएँ:', guess_head: 'सबसे सही अनुमान:', guess_yes: 'हाँ, यही', check_guess: '{name} जाँचें: "हाँ, यही" दबाएँ या सही सामान चुनें।', not_pay: 'मैंने जमा की बात सुनी। आवाज़ से कहा गया जमा अभी सेव नहीं होता। कृपया ऐप में जोड़ें।', not_stock: 'मैंने स्टॉक जोड़ने की बात सुनी। आवाज़ से जोड़ा गया स्टॉक अभी सेव नहीं होता। कृपया ऐप में जोड़ें।'
     },
     mr: {
       greet: 'बोला?', bolo: 'ऐकत आहे… बोला',
@@ -47,7 +47,7 @@
       noapi: 'या ब्राउझरमध्ये आवाज चालत नाही. लिहून सांगा.',
       failed: 'आवाज थांबला. माइक दाबून पुन्हा प्रयत्न करा, किंवा लिहून सांगा.',
       checking: 'तुम्ही काय सांगितले ते तपासत आहे…', retry: 'ऑनलाइन आवाज चालली नाही. पुन्हा बोला.',
-      mute_on: 'स्वागत आवाज: चालू (बंद करण्यासाठी दाबा)', mute_off: 'स्वागत आवाज: बंद (चालू करण्यासाठी दाबा)', alt_head: 'चुकीचे आहे? बरोबर असलेल्यावर दाबा:', not_pay: 'मी जमा ऐकले. आवाजाने सांगितलेले जमा अजून सेव्ह होत नाही. कृपया ॲपमध्ये टाका.', not_stock: 'मी स्टॉक जोडण्याचे ऐकले. आवाजाने जोडलेला स्टॉक अजून सेव्ह होत नाही. कृपया ॲपमध्ये टाका.'
+      mute_on: 'स्वागत आवाज: चालू (बंद करण्यासाठी दाबा)', mute_off: 'स्वागत आवाज: बंद (चालू करण्यासाठी दाबा)', alt_head: 'चुकीचे आहे? बरोबर असलेल्यावर दाबा:', guess_head: 'सर्वात जवळचा अंदाज:', guess_yes: 'हो, हाच', check_guess: '{name} तपासा: "हो, हाच" दाबा किंवा बरोबर वस्तू निवडा.', not_pay: 'मी जमा ऐकले. आवाजाने सांगितलेले जमा अजून सेव्ह होत नाही. कृपया ॲपमध्ये टाका.', not_stock: 'मी स्टॉक जोडण्याचे ऐकले. आवाजाने जोडलेला स्टॉक अजून सेव्ह होत नाही. कृपया ॲपमध्ये टाका.'
     },
     gu: {
       greet: 'બોલો?', bolo: 'સાંભળી રહ્યો છું… બોલો',
@@ -59,7 +59,7 @@
       noapi: 'આ બ્રાઉઝરમાં અવાજ ચાલતો નથી. લખીને કહો.',
       failed: 'અવાજ બંધ થયો. ફરી માઇક દબાવો, અથવા લખીને કહો.',
       checking: 'તમે જે કહ્યું તે તપાસું છું…', retry: 'ઓનલાઈન અવાજ ચાલ્યો નહીં. ફરી બોલો.',
-      mute_on: 'સ્વાગત અવાજ: ચાલુ (બંધ કરવા દબાવો)', mute_off: 'સ્વાગત અવાજ: બંધ (ચાલુ કરવા દબાવો)', alt_head: 'ખોટું છે? સાચા પર ટેપ કરો:', not_pay: 'મેં જમાની વાત સાંભળી. અવાજથી કહેલું જમા હજી સેવ થતું નથી. કૃપા કરીને ઍપમાં ઉમેરો.', not_stock: 'મેં સ્ટોક ઉમેરવાની વાત સાંભળી. અવાજથી ઉમેરેલો સ્ટોક હજી સેવ થતો નથી. કૃપા કરીને ઍપમાં ઉમેરો.'
+      mute_on: 'સ્વાગત અવાજ: ચાલુ (બંધ કરવા દબાવો)', mute_off: 'સ્વાગત અવાજ: બંધ (ચાલુ કરવા દબાવો)', alt_head: 'ખોટું છે? સાચા પર ટેપ કરો:', guess_head: 'શ્રેષ્ઠ અનુમાન:', guess_yes: 'હા, આ', check_guess: '{name} તપાસો: "હા, આ" દબાવો અથવા સાચી વસ્તુ પસંદ કરો.', not_pay: 'મેં જમાની વાત સાંભળી. અવાજથી કહેલું જમા હજી સેવ થતું નથી. કૃપા કરીને ઍપમાં ઉમેરો.', not_stock: 'મેં સ્ટોક ઉમેરવાની વાત સાંભળી. અવાજથી ઉમેરેલો સ્ટોક હજી સેવ થતો નથી. કૃપા કરીને ઍપમાં ઉમેરો.'
     }
   };
 
@@ -439,9 +439,12 @@
       choosing: p.party.status === 'choose', options: p.party.options || [],
       partyAlts: p.party.status === 'one' ? (p.party.alts || []) : [], partyHeard: p.party.status === 'one' ? p.party.heard : '',
       partyAuto: p.party.status === 'one' ? p.party.customer.id : 0,
+      // Smart guess: a unsure customer or item must be confirmed with one tap (or a quick change) before Save.
+      partyOk: !(p.party.status === 'one' && B.isUnsure({ score: p.party.score })),
       lines: p.lines.map(function (l) {
         return { product_id: l.product_id, name: l.name, stock: l.stock, qty: String(l.qty), price: String(l.price),
-          heard: l.heard, autoId: l.product_id, alts: (l.alts || []).slice(0, 3) };
+          heard: l.heard, autoId: l.product_id, alts: (l.alts || []).slice(0, 3), explicit: l.explicit,
+          ok: !B.isUnsure(l) };
       })
     };
     if (st.method === 'udhar' && !st.party) st.choosing = true;
@@ -454,7 +457,13 @@
       if (k === 'cancel') { o.close(); return; }
       if (k === 'party') {
         var id = +el.getAttribute('data-id'), pool = st.options.concat(st.partyAlts || []);
-        st.party = id ? pool.filter(function (c) { return c.id === id; })[0] : null; st.choosing = false;
+        st.party = id ? pool.filter(function (c) { return c.id === id; })[0] : null; st.choosing = false; st.partyOk = true;
+        paint(); return;
+      }
+      if (k === 'ok') {
+        // One tap: the member agrees with the best guess.
+        if (el.getAttribute('data-k') === 'party') st.partyOk = true;
+        else { var okLine = st.lines[+el.getAttribute('data-i')]; if (okLine) okLine.ok = true; }
         paint(); return;
       }
       if (k === 'alt') {
@@ -462,6 +471,7 @@
         var pick = line && line.alts.filter(function (a) { return a.product_id === pid; })[0];
         if (pick) {
           line.product_id = pick.product_id; line.name = pick.name; line.price = String(pick.price); line.stock = pick.stock;
+          line.ok = true;
         }
         paint(); return;
       }
@@ -488,6 +498,11 @@
         var l = st.lines[i];
         if (!B.vnum(l.qty).ok) return l.name + ': ' + B.tx('v2_num_err');
         if (!B.vnum(l.price, { zero: true }).ok) return l.name + ': ' + B.tx('v2_num_err');
+      }
+      // A guess that nobody confirmed is never saved silently.
+      if (st.party && !st.partyOk) return vt('check_guess', { name: st.party.name });
+      for (var g = 0; g < st.lines.length; g++) {
+        if (!st.lines[g].ok) return vt('check_guess', { name: st.lines[g].name });
       }
       if (st.method === 'udhar' && !st.party) return B.tx('v2_which_party');
       var short = shortLines(st);
@@ -526,6 +541,9 @@
     } else {
       h += '<div class="v2-for"><div><span class="muted small">' + esc(B.tx('v2_for')) + '</span><div class="bold">' +
         esc(st.party ? st.party.name : B.tx('v2_cash_customer')) + '</div></div><button class="linkbtn" data-vc="change">' + esc(B.tx('v2_change')) + '</button></div>';
+      if (st.party && !st.partyOk) {
+        h += '<div class="v2-guess"><small class="muted">' + esc(vt('guess_head')) + '</small> <button class="btn" data-vc="ok" data-k="party">' + esc(vt('guess_yes')) + '</button></div>';
+      }
       if (st.partyAlts && st.partyAlts.length > 1) {
         h += '<div class="v2-party"><small class="muted">' + esc(vt('alt_head')) + '</small> ' +
           st.partyAlts.map(function (c) { return '<button class="btn ' + (st.party && st.party.id === c.id ? '' : 'sec') + '" data-vc="party" data-id="' + c.id + '">' + esc(c.name) + '</button>'; }).join(' ') + '</div>';
@@ -536,8 +554,11 @@
     st.lines.forEach(function (l, i) {
       var short = l.product_id && l.stock != null && (B.vnum(l.qty).ok ? B.vnum(l.qty).n : 0) > l.stock;
       var alts = '';
+      if (!l.ok) {
+        alts = '<div class="v2-guess"><small class="muted">' + esc(vt('guess_head')) + '</small> <button class="btn" data-vc="ok" data-i="' + i + '">' + esc(vt('guess_yes')) + '</button></div>';
+      }
       if (l.alts && l.alts.length > 1) {
-        alts = '<div class="v2-party"><small class="muted">' + esc(vt('alt_head')) + '</small> ' +
+        alts += '<div class="v2-party"><small class="muted">' + esc(vt('alt_head')) + '</small> ' +
           l.alts.map(function (a) { return '<button class="btn ' + (a.product_id === l.product_id ? '' : 'sec') + '" data-vc="alt" data-i="' + i + '" data-id="' + a.product_id + '">' + esc(a.name) + '</button>'; }).join(' ') + '</div>';
       }
       h += '<div class="v2-line"><div class="grow"><b>' + esc(l.name) + '</b>' +

@@ -28,6 +28,7 @@
 .v2-staffctl{display:flex;flex-direction:column;gap:8px;min-width:150px;align-items:flex-end}
 .v2-staffctl .row{display:flex;gap:8px}
 .v2-party{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.v2-guess{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
 .v2-f{margin-top:8px}
 .v2-ledger{margin-top:8px}
 
