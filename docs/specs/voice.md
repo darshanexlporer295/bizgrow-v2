@@ -13,7 +13,7 @@ A shopkeeper taps the mic and speaks Hindi, Marathi, Gujarati or English (or a m
 - `supabase/patch-18.sql`: `voice_take` (shared per-person count, stored in the database) and `voice_attempts`. Revoked from public and anon.
 - `v2/assets/v2-voice.js`: mic, clip, language, the bill check sheet with best guess, top-3 picks and corrections.
 - `v2/assets/v2-parse.js`: the key-free parser (words, numbers, units, customer names, fuzzy matching against the shop's own names).
-- `v2/assets/v2-learn.js`: Chotu's learner (on by default, per shop, this browser only), the on/off switch, and the "What Chotu learned" card in Settings.
+- `v2/assets/v2-learn.js`: Chotu's learner (on by default, per shop, this browser only), the on/off switch, and the "Chotu learned" card in Settings.
 - `v2/assets/v2-privacy.js`: one sentence about the learner on the privacy page.
 - Tests: `tests/voice-smoke.mjs`, `tests/voice-accuracy.mjs`, `tests/voice-heldout.mjs`, `tests/voice-heldout-2.mjs` to `tests/voice-heldout-6.mjs` (held-out sets), `tests/voice-learn-smoke.mjs` (learner, 45 checks), `tests/voice-smart-guess-smoke.mjs` (smart guess, 19 checks), `tests/voice-baseline/`. Browser check: `bizgrow-v2-build/voice-browser-smoke.js`.
 
@@ -30,7 +30,7 @@ A shopkeeper taps the mic and speaks Hindi, Marathi, Gujarati or English (or a m
 - A learned quantity is used only when the member says no number. A number said aloud always wins.
 - Popular items break near ties in the guess (a small nudge only; a clear name match still wins). A learned meaning always beats popularity.
 - Storage is per shop, in this browser, capped at 200 heard words with up to 4 meanings each, 200 quantity habits and 200 popularity counts (newest kept). Nothing is pooled across shops. Older entries from the previous version move over once and are used only after a fresh confirmation.
-- Where to see and reset it: Settings, card "What Chotu learned" (owner only). It shows the switch (on or off), what was learned in plain words, and a reset button. Reset clears what was learned for that shop in this browser and keeps the switch. The text is in English, Hindi, Marathi and Gujarati.
+- Where to see and reset it: Settings, card headed "Chotu learned" (owner only; the heading uses the assistant's name). It shows the switch (on or off), what was learned in plain words, and a reset button. Reset clears what was learned for that shop in this browser and keeps the switch. The text is in English, Hindi, Marathi and Gujarati.
 - The consent line: "Chotu learns from your corrections on this phone, saves words only, never your voice." It is shown on the card and the privacy page has a matching sentence.
 - Learning is local only. No new database table or SQL is needed.
 
@@ -56,6 +56,10 @@ A shopkeeper taps the mic and speaks Hindi, Marathi, Gujarati or English (or a m
 - `node tests/voice-learn-smoke.mjs`: 45 of 45 pass (learns after two confirmations, one bad edit does not apply, old confirmations fade, reset works and keeps the switch, switch off means nothing is learned or used, quantity habits after two confirmations, popularity weight, storage caps, shops kept apart, old entries need a fresh confirmation, the Settings card shows to the owner only).
 - `node tests/voice-smart-guess-smoke.mjs`: 19 of 19 pass (a clear word is confident, a near miss is unsure with alternatives, a habit quantity is used only when no number is said, a repeated item is explicit, popularity breaks near ties, a learned meaning beats popularity).
 - Browser voice check (`bizgrow-v2-build/voice-browser-smoke.js`, served from the dist on 127.0.0.1): 16 of 16 pass.
+- Browser learner check (privacy page sentence once; Settings card "Chotu learned" shows the on/off line, the switch flips and flips back, reset keeps the card; learner data kept under this browser's own keys; no page errors): 9 of 9 pass (`bizgrow-v2-build/scratch/learn-settings-check.js`).
+- Browser smart-guess check (bill check sheet, phone width): a clear word shows no guess; a near miss shows "Best guess: Yes, this one" and Save is blocked with a message until it is tapped, then Save opens. Checked on the demo items only.
+- Browser suites on the dist (29 Nov): stage 4 to 8, stage 10 language, plan logout, promo and promo UI, voice browser 16 of 16, landing 21 of 21: all pass. Stage 8 (online store checkout check box) was 13 of 21 because its test was stale: it expected one Turnstile draw, but the shop page draws two (checkout box and tracking box, since the tracking check was added). The product code was not changed; the test now counts the checkout box only and reads 21 of 21.
+- Frozen sets re-run this round with no tuning: set 5 131 of 182 (72%), set 6 115 of 163 (71%). Frozen set files are unchanged since they were frozen (sha256 checks match the values above).
 - `node tests/voice-accuracy.mjs`: 158 of 158 pass.
 - Held-out sets. Sets 2 to 4 were fixed after their first runs, so they are no longer clean; they read 27/27, 29/29 and 21/21. Set 1 (`voice-heldout.mjs`) reads 39/39.
 - Frozen held-out set 5 (`tests/voice-heldout-5.mjs`, 182 phrases, sha256 d95df50b...): before the parser round 95 of 182 (52%); after the earlier round 131 of 182 (72%). Unchanged by this round: 131 of 182 (72%). By language: en 30/47, hi 28/37, mr 25/33, gu 22/32, Hinglish 26/33. Caveat: some words added to the parser after the set was frozen are also in this set, so 72% is not a clean test of those words.
