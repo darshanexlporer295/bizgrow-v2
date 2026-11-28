@@ -1,7 +1,8 @@
 // Learner checks for Chotu (no browser, no network). Loads v2/assets/v2-learn.js into a sandbox with a
 // Map-backed storage and checks: learns after two confirmations, one bad edit does not take effect,
 // old weak evidence fades, reset clears, storage cap holds, shops are kept apart, old single-edit entries
-// are used only after a fresh confirmation, and the Settings card is shown to the owner only.
+// are used only after a fresh confirmation, the Settings card is shown to the owner only, the on/off switch,
+// quantity habits and popularity counts work and stay bounded.
 // Usage: node tests/voice-learn-smoke.mjs   (run from the repo folder; exits 1 on any failure)
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -148,6 +149,68 @@ const NOW = Date.UTC(2026, 10, 29, 6, 0, 0);
   check('settings card is added for the owner', ownerCards.length === 1);
   check('card has the reset button and the learned word', ownerCards.length === 1 && /learn-reset/.test(ownerCards[0].innerHTML) && /gud/.test(ownerCards[0].innerHTML));
   check('card is not added for staff', run('cashier').length === 0);
+}
+
+// 10. Off switch: on by default, nothing is learned or used while off, and it comes back on
+{
+  const s = sandbox();
+  check('learning is on by default', s.learner.enabled('shop-a') === true);
+  s.learner.setEnabled('shop-a', false);
+  check('switch off is kept', s.learner.enabled('shop-a') === false);
+  s.learner.record('shop-a', [{ h: 'gud', k: 'p', id: 21 }], NOW);
+  s.learner.record('shop-a', [{ h: 'gud', k: 'p', id: 21 }], NOW);
+  check('nothing is learned while off', !s.store.has('bg_v2_learn_shop-a'));
+  check('nothing is used while off', Object.keys(s.learner.mapping('shop-a', NOW)).length === 0);
+  check('no habits or popularity used while off', Object.keys(s.learner.habits('shop-a', NOW)).length === 0 && Object.keys(s.learner.popularity('shop-a', NOW)).length === 0);
+  s.learner.setEnabled('shop-a', true);
+  check('switch back on', s.learner.enabled('shop-a') === true);
+  s.learner.record('shop-a', [{ h: 'gud', k: 'p', id: 21 }], NOW);
+  s.learner.record('shop-a', [{ h: 'gud', k: 'p', id: 21 }], NOW);
+  check('learns again after switching on', !!s.learner.mapping('shop-a', NOW).gud);
+  s.learner.setEnabled('shop-a', false);
+  check('switching off keeps the stored view for the card', s.learner.view('shop-a', NOW).on === false);
+  s.learner.reset('shop-a');
+  s.learner.setEnabled('shop-a', false);
+  check('reset does not change the switch', s.learner.enabled('shop-a') === false);
+}
+
+// 11. Quantity habits: the usual number for an item, used only after two matching confirmations
+{
+  const s = sandbox();
+  s.learner.record('shop-a', [{ k: 'u', id: 22, q: 2 }], NOW);
+  check('one confirmed quantity is not a habit yet', !s.learner.habits('shop-a', NOW)[22]);
+  s.learner.record('shop-a', [{ k: 'u', id: 22, q: 2 }], NOW);
+  check('two matching confirmations make the habit', s.learner.habits('shop-a', NOW)[22] === 2, JSON.stringify(s.learner.habits('shop-a', NOW)));
+  s.learner.record('shop-a', [{ k: 'u', id: 22, q: 5 }], NOW + 1000);
+  check('one bad quantity edit does not change the habit', s.learner.habits('shop-a', NOW + 1000)[22] === 2);
+  s.learner.record('shop-a', [{ k: 'u', id: 22, q: 0 }, { k: 'u', id: 0, q: 3 }, { k: 'u', id: 22, q: 'x' }], NOW);
+  check('bad quantity events are ignored', s.learner.habits('shop-a', NOW)[22] === 2 && !s.learner.habits('shop-a', NOW)[0]);
+  const v = s.learner.view('shop-a', NOW);
+  check('view lists the habit', v.habits.length === 1 && v.habits[0].id === 22 && v.habits[0].q === 2);
+}
+
+// 12. Popularity counts confirmed items, and fades with age
+{
+  const s = sandbox();
+  s.learner.record('shop-a', [{ h: 'gud', k: 'p', id: 21 }], NOW);
+  s.learner.record('shop-a', [{ h: 'gud', k: 'p', id: 21 }], NOW);
+  const now = s.learner.popularity('shop-a', NOW);
+  check('confirmed item has a popularity weight', now[21] > 1.9 && now[21] < 2.1, now[21]);
+  const later = s.learner.popularity('shop-a', NOW + 60 * DAY);
+  check('popularity halves after 60 days', Math.abs(later[21] - now[21] / 2) < 0.01, later[21]);
+}
+
+// 13. Storage cap also holds for habits and popularity
+{
+  const s = sandbox();
+  for (let i = 1; i <= 300; i++) {
+    s.learner.record('shop-a', [{ k: 'u', id: i, q: 1 }, { k: 'u', id: i, q: 1 }], NOW + i);
+    s.learner.record('shop-a', [{ h: 'w' + i + 'x', k: 'p', id: i }], NOW + i);
+  }
+  const st = JSON.parse(s.store.get('bg_v2_learn_shop-a'));
+  check('habits stay within the cap', Object.keys(st.u).length <= s.learner.MAX_HABITS, Object.keys(st.u).length);
+  check('popularity stays within the cap', Object.keys(st.pc).length <= s.learner.MAX_POP, Object.keys(st.pc).length);
+  check('newest habit kept', !!st.u[300]);
 }
 
 const fails = out.filter(x => x.startsWith('FAIL')).length;

@@ -342,17 +342,24 @@
   }
 
   // Products that a heard word could mean, best first. A learned correction always wins.
+  // Smart guess: among close matches, the item this shop sells more often ranks first (a small bonus,
+  // never enough to beat a clearly better match). The bonus comes from the learner and is empty for a new shop.
   function productCands(r, prods, fixes) {
-    var rc = canon(r), fx = fixes[r], list = [];
+    var rc = canon(r), fx = fixes[r], list = [], pop = B.pop || {};
     prods.forEach(function (p) {
       var best = 0, words = nameWords(p.name);
       words.forEach(function (w) { best = Math.max(best, wordScore(rc, w)); });
       if (fx && fx.k === 'p' && fx.id === p.id) best = 1;
-      if (best >= 0.6) list.push({ p: p, score: best });
+      var learned = !!(fx && fx.k === 'p' && fx.id === p.id);
+      if (best >= 0.6) list.push({ p: p, score: best, rank: learned ? 2 : best + popBonus(pop[p.id]) });
     });
-    list.sort(function (a, b) { return b.score - a.score || String(a.p.name).localeCompare(String(b.p.name)); });
+    list.sort(function (a, b) { return b.rank - a.rank || b.score - a.score || String(a.p.name).localeCompare(String(b.p.name)); });
     return list;
   }
+  function popBonus(w) { return w > 0 ? 0.05 * Math.min(1, w / 5) : 0; }
+
+  // Quantity habits: product id -> the quantity the member usually sells when no number is said
+  var HAB = {};
 
   // ---------- main parser ----------
   // Returns { heard, lines, party, method, amount, unknown, intent, quality, score }.
@@ -453,8 +460,11 @@
         p2 = phrStart[pt.i + 1];
         if (p2 && !p2.used) { q = p2.v; p2.used = true; }
       }
-      pt.qty = (q != null && q > 0) ? q : 1;
+      // No number said: the quantity this shop usually sells of the item (learned after two confirmations), else 1
+      var hq = q == null && pt.cands.length ? HAB[pt.cands[0].p.id] : null;
+      pt.qty = (q != null && q > 0) ? q : (hq > 0 ? hq : 1);
       pt.explicit = q != null;
+      pt.habit = q == null && hq > 0;
     });
     // "potato and onion three three": items with no number of their own get the repeated number that follows the list
     prodTok.forEach(function (pt) {
@@ -462,12 +472,17 @@
       var j = pt.i + 1, p2, p3;
       while (j < n && (kind[j] === 'filler' || kind[j] === 'prod')) j++;
       p2 = phrStart[j]; p3 = p2 && phrStart[p2.end];
-      if (p2 && p3 && p3.v === p2.v) pt.qty = p2.v;
+      if (p2 && p3 && p3.v === p2.v) { pt.qty = p2.v; pt.explicit = true; pt.habit = false; }
     });
 
     // 6. Lines, merging the same product
     var seen = {}, expl = {}, prevTok = null;
     prodTok.forEach(function (pt) {
+      // A word that is also a name word of the item named just before ("dal" after "toor") belongs to that item
+      if (prevTok && pt.i - prevTok.i <= 2) {
+        var same = pt.cands.filter(function (c) { return c.p.id === prevTok.top && c.score >= 0.6; })[0];
+        if (same && same !== pt.cands[0]) pt.cands = [same].concat(pt.cands.filter(function (c) { return c !== same; }));
+      }
       var top = pt.cands[0].p;
       var alts = pt.cands.slice(0, 3).map(function (c) {
         return { product_id: c.p.id, name: c.p.name, price: c.p.price, cost: c.p.cost, stock: c.p.stock, score: Math.round(c.score * 100) / 100 };
@@ -479,12 +494,13 @@
         if (pt.explicit && !expl[top.id]) { seen[top.id].qty = pt.qty; expl[top.id] = true; }
         return;
       }
-      if (seen[top.id]) { seen[top.id].qty += pt.qty; return; }
+      if (seen[top.id]) { seen[top.id].qty += pt.qty; if (pt.explicit) expl[top.id] = true; return; }
       if (pt.explicit) expl[top.id] = true;
       seen[top.id] = { product_id: top.id, name: top.name, price: top.price, cost: top.cost, qty: pt.qty,
         stock: top.stock, heard: T[pt.i].raw, score: pt.cands[0].score, alts: alts };
       out.lines.push(seen[top.id]);
     });
+    out.lines.forEach(function (l) { l.explicit = !!expl[l.product_id]; });
 
     // 7. Customer: a full name in the text, or a word close to a name word (a learned correction wins)
     var fullText = ' ' + T.map(function (t) { return t.r; }).join(' ') + ' ';
@@ -564,5 +580,10 @@
     return key;
   };
   B.setFixes = function (map) { B.fixes = map && typeof map === 'object' ? map : {}; };
+  B.setHabits = function (map) { HAB = map && typeof map === 'object' ? map : {}; B.habits = HAB; };
+  B.setPop = function (map) { B.pop = map && typeof map === 'object' ? map : {}; };
+  // A line whose item is less sure than this is shown as a best guess, and Save waits for a tap on it
+  B.SURE = 0.85;
+  B.isUnsure = function (line) { return !line || !(line.score >= B.SURE); };
   B.toRoman = toRoman;
 })();
