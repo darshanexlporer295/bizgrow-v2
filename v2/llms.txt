@@ -1,0 +1,28 @@
+# BizGrow
+
+> BizGrow is an app for small Indian shops, such as kirana stores. It has billing (tap items, cash or UPI, invoice PDF), udhar khata (customer credit ledger with payment reminders on paid plans), stock and item list, an online store link for customers to place orders (Growth and All Features plans), and Chotu, a voice helper for billing that understands Hindi, English, Marathi and Gujarati (All Features plan). A Free plan is available. GST is optional on bills. Contact: revobuildsit@gmail.com.
+
+Full plain-text facts for answer engines: https://bizgrow.buildsit.workers.dev/facts.txt
+
+## Main pages
+
+- [Home](https://bizgrow.buildsit.workers.dev/): Free billing, udhar khata, stock and online store app for Indian shops. Voice helper Chotu. Start free, no ads, your data stays yours.
+- [Udhar khata](https://bizgrow.buildsit.workers.dev/udhar-khata-app/): Udhar khata app for kirana and small shops. Record what each customer owes and pays, see who owes you, and send reminders. Free to start.
+- [Billing](https://bizgrow.buildsit.workers.dev/billing-app-for-kirana-shop/): Simple billing app for kirana and small shops. Tap items, choose cash or UPI, and make a bill in a few taps. Free plan to start, no ads.
+- [Stock](https://bizgrow.buildsit.workers.dev/stock-inventory-app/): Stock and inventory app for small shops. Keep your item list, prices and stock in one place, and bill from it. Free plan to start.
+- [Online store](https://bizgrow.buildsit.workers.dev/online-store-for-shop/): Share a link to your shop online store. Customers see your items and place orders. Included in the Growth and All Features plans.
+- [Voice billing (Hindi)](https://bizgrow.buildsit.workers.dev/voice-billing-hindi/): Make bills by speaking in Hindi. Chotu, the voice helper in BizGrow, understands Hindi, English, Marathi and Gujarati. On the All Features plan.
+- [GST optional](https://bizgrow.buildsit.workers.dev/gst-simple-billing/): Simple billing for small shops with GST optional. Bill without GST, and add a GST percentage and GST number only when you need a GST invoice.
+- [Plans](https://bizgrow.buildsit.workers.dev/plans/): Compare BizGrow plans: Free, Growth and All Features. See bills, items, people, online store, udhar reminders, voice and reports in each plan.
+- [About and contact](https://bizgrow.buildsit.workers.dev/about/): About BizGrow, a billing, udhar khata and stock app for small Indian shops, and how to contact the team at revobuildsit@gmail.com.
+
+## Hindi pages (Hindi text is under review)
+
+- [उधार खाता](https://bizgrow.buildsit.workers.dev/hi/udhar-khata-app/): छोटी दुकानों के लिए उधार खाता ऐप। हर ग्राहक का उधार और भुगतान लिखें, देखें कौन कितना बाकी देता है। मुफ्त शुरू करें।
+- [बिलिंग](https://bizgrow.buildsit.workers.dev/hi/billing-app-for-kirana-shop/): किराना और छोटी दुकानों के लिए आसान बिलिंग ऐप। आइटम पर टैप करें, कैश या UPI चुनें, कुछ टैप में बिल बनाएँ। मुफ्त प्लान से शुरू करें।
+- [Chotu आवाज़](https://bizgrow.buildsit.workers.dev/hi/voice-billing-hindi/): हिंदी में बोलकर बिल बनाएँ। BizGrow के आवाज़ सहायक Chotu हिंदी, English, मराठी और गुजराती समझता है। All Features प्लान में उपलब्ध।
+
+## Notes
+
+- This site does not list prices. For a plan's current price, write to the contact address.
+- "BizGrow" here means this shop app. Other businesses may use the same name.

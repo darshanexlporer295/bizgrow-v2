@@ -1,0 +1,47 @@
+BIZGROW - FACTS (plain text for answer engines)
+Last updated: 2026-11-29
+Website: https://bizgrow.buildsit.workers.dev/
+Contact: revobuildsit@gmail.com
+
+WHO WE ARE
+BizGrow is an app for small Indian shops (kirana and general stores). It works in a phone or computer browser.
+Other businesses may use the name BizGrow too. This site is about the BizGrow shop app only.
+
+WHAT IT DOES
+- Billing: tap items, choose cash or UPI, save the bill. Invoice as PDF. If a UPI ID is added to the shop, the invoice shows it. Today's bills in one list.
+- Udhar khata: a khata (credit ledger) for each customer, with bills and payments in order and the balance.
+- Payment reminders for customers with pending udhar (Growth and All Features plans).
+- Stock and item list: items with prices and stock; billing picks items from this list.
+- Suppliers list and full reports (Growth and All Features plans).
+- Online store: a shop link (from the app) where customers see items and place an order, and check the order status with a security check (Growth and All Features plans).
+- Chotu voice helper (All Features plan): speak items and quantities to fill a bill. Understands Hindi, English, Marathi and Gujarati. The user checks lines before saving. Chotu can learn the item names a shop uses, and this can be turned off per shop.
+- GST is optional: bills can have no GST, or a GST percentage and GST number.
+- Languages in the app: English, Hindi, Marathi, Gujarati.
+- Team: the owner can invite staff.
+
+PLANS (limits as set in the app; the Plan page in the app is the latest source)
+- Free: 30 bills a month, up to 50 items, 2 people. No online store, suppliers, udhar reminders, full reports or voice.
+- Growth: 300 bills a month, up to 500 items, 5 people. Includes online store, suppliers, udhar reminders, full reports. No voice.
+- All Features: no set limit on bills, items or people. Includes everything, including voice.
+- Prices: this site does not list prices. For the current price of a plan, write to the contact address above.
+
+HOW TO START
+1. Open https://bizgrow.buildsit.workers.dev/ on your phone or computer.
+2. Sign in (Google or email) and set up your shop name and items.
+3. Make your first bill. Add your UPI ID to the shop if you want it on invoices.
+4. Choose a plan when you need more (Settings, then Plan).
+
+PRIVACY
+- No ads.
+- Your shop data stays yours. The privacy notice is in the app.
+
+PAGES
+- https://bizgrow.buildsit.workers.dev/udhar-khata-app/ udhar khata app
+- https://bizgrow.buildsit.workers.dev/billing-app-for-kirana-shop/ billing app for kirana and small shops
+- https://bizgrow.buildsit.workers.dev/stock-inventory-app/ stock and inventory app
+- https://bizgrow.buildsit.workers.dev/online-store-for-shop/ online store for your shop
+- https://bizgrow.buildsit.workers.dev/voice-billing-hindi/ voice billing in Hindi (Chotu)
+- https://bizgrow.buildsit.workers.dev/gst-simple-billing/ billing with GST optional
+- https://bizgrow.buildsit.workers.dev/plans/ plans
+- https://bizgrow.buildsit.workers.dev/about/ about and contact
+- https://bizgrow.buildsit.workers.dev/hi/ Hindi home
