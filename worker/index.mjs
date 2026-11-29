@@ -376,12 +376,19 @@ function cacheFor(p) {
   if (/\.(txt|xml)$/i.test(p)) return 'public, max-age=3600';
   return 'no-cache';   // HTML and the app shell: the browser checks with the server each time
 }
+const NOT_FOUND_HTML = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | BizGrow</title><h1>Page not found</h1><p><a href="/">Go to the BizGrow home page</a></p>';
 async function serveStatic(request, env, url) {
   let res = await env.ASSETS.fetch(request);
   let status = res.status;
   if (res.status === 404 && (request.method === 'GET' || request.method === 'HEAD')) {
-    const page = await env.ASSETS.fetch(new Request(new URL('/404.html', url), { method: 'GET' }));
-    if (page.ok) { res = page; status = 404; }
+    // The 404 page is served under /404 (the .html name redirects), so try both, then a minimal page.
+    let page = null;
+    for (const f of ['/404.html', '/404']) {
+      const r = await env.ASSETS.fetch(new Request(new URL(f, url), { method: 'GET' }));
+      if (r.status === 200) { page = r; break; }
+    }
+    res = page || new Response(NOT_FOUND_HTML, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    status = 404;
   }
   const h = new Headers(res.headers);
   h.set('cache-control', cacheFor(url.pathname));

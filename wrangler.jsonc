@@ -8,7 +8,8 @@
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./v2",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   "vars": {
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGTu8oOyY29HFWif",
