@@ -17,13 +17,11 @@ const TOPIC_PATHS = ALL_PAGES.filter((p) => p.path !== '/' && p.path !== '/hi/')
 const shortFor = new Map(ALL_PAGES.map((p) => [p.path, p.short]));
 
 // Turns a known page path written in the text into a link with that page's short name.
+// One pass over the text, longest path first, so a link written inside another link is never matched.
 function linkify(text) {
-  let out = esc(text);
   const paths = [...shortFor.keys()].filter((p) => p !== '/').sort((a, b) => b.length - a.length);
-  for (const p of paths) {
-    out = out.split(p).join(`<a href="${p}">${esc(shortFor.get(p))}</a>`);
-  }
-  return out;
+  const re = new RegExp(paths.join('|'), 'g');
+  return esc(text).replace(re, (p) => `<a href="${p}">${esc(shortFor.get(p))}</a>`);
 }
 
 const PUB_CSS = `.pub{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:#1d2433;background:#fff}
