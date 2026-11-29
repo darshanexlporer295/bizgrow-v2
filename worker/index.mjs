@@ -367,6 +367,31 @@ async function transcribeVoice(request, env) {
   return json(200, { ok: true, transcript, language_code: got });
 }
 
+// Static site (SEO): cache headers per kind of file, and noindex for the store pages (?shop=), the demo (?demo=),
+// the single-file build (/dist/) and the 404 page. Unknown GET or HEAD addresses get /404.html with status 404.
+const NOINDEX = 'noindex, nofollow';
+function cacheFor(p) {
+  if (/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(p)) return 'public, max-age=86400';
+  if (p.indexOf('/assets/') === 0) return 'public, max-age=3600, must-revalidate';
+  if (/\.(txt|xml)$/i.test(p)) return 'public, max-age=3600';
+  return 'no-cache';   // HTML and the app shell: the browser checks with the server each time
+}
+async function serveStatic(request, env, url) {
+  let res = await env.ASSETS.fetch(request);
+  let status = res.status;
+  if (res.status === 404 && (request.method === 'GET' || request.method === 'HEAD')) {
+    const page = await env.ASSETS.fetch(new Request(new URL('/404.html', url), { method: 'GET' }));
+    if (page.ok) { res = page; status = 404; }
+  }
+  const h = new Headers(res.headers);
+  h.set('cache-control', cacheFor(url.pathname));
+  const p = url.pathname;
+  if (url.searchParams.has('shop') || url.searchParams.has('demo') || p.indexOf('/dist/') === 0 || p === '/404.html' || status === 404) {
+    h.set('x-robots-tag', NOINDEX);
+  }
+  return new Response(res.body, { status, headers: h });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -395,6 +420,6 @@ export default {
       if (billed) return billed;
     }
     if (url.pathname.indexOf('/api/') === 0) return json(404, { error: 'Not found' });
-    return env.ASSETS.fetch(request);
+    return serveStatic(request, env, url);
   }
 };
