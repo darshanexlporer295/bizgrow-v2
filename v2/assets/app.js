@@ -174,7 +174,8 @@ function landingHTML(){
   const langs=Object.entries(LANGS).map(([k,n])=>`<option value="${k}" ${S.lang===k?'selected':''}>${n}</option>`).join('');
   return `<div class="welcome"><div class="w-top"><select class="w-lang" id="authLang" aria-label="Language">${langs}</select></div><div class="w-mid"><img class="w-logo" src="${logoSrc}" width="112" height="112" alt="BizGrow logo"><h1 class="w-name">BizGrow</h1><p class="w-sub">${t('auth_sub')}</p></div>
   <div class="w-btns">${btn('google',t('auth_google'),'pick-google',G_ICON)}${btn('email',t('auth_email'),'pick-email',MAIL_ICON)}</div>
-  <p class="w-legal"><a href="#" data-act="privacy-notice">${t('auth_privacy')}</a> · <a href="#" data-act="terms-notice">${t('auth_terms')}</a></p></div>`;
+  <p class="w-legal"><a href="#" data-act="privacy-notice">${t('auth_privacy')}</a> · <a href="#" data-act="terms-notice">${t('auth_terms')}</a></p>
+  <nav class="w-pages" aria-label="BizGrow pages" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px"><a href="/udhar-khata-app/">Udhar khata</a><a href="/billing-app-for-kirana-shop/">Billing</a><a href="/stock-inventory-app/">Stock</a><a href="/online-store-for-shop/">Online store</a><a href="/voice-billing-hindi/">Voice billing</a><a href="/gst-simple-billing/">GST optional</a><a href="/plans/">Plans</a><a href="/about/">About</a><a href="/hi/">हिंदी</a></nav></div>`;
 }
 ACT['pick-email']=()=>{localStorage.setItem('bg_last_login','email');sessionStorage.setItem('bg_mode','login');renderAuth();};
 ACT['pick-google']=()=>pickOAuth('google');
