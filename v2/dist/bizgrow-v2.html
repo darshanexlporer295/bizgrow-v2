@@ -272,15 +272,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;colo
 /* The one language dropdown: full width on a phone, big enough to tap, same field look as the rest. */
 .lang-pick{width:100%;max-width:360px;min-height:48px;font-size:16px}
 
-/* Plans: the owner's link in the sidebar and in the More list. Saffron label so it stands out.
-   Sidebar: saffron on navy (about 8:1). More list: a navy row, because saffron on white is too faint. */
-.nav a.plans-link{color:var(--saffron);font-weight:700}
-.nav a.plans-link svg{color:var(--saffron)}
-.nav a.plans-link:hover{background:rgba(245,158,11,.12)}
-.nav a.plans-link.on{background:rgba(245,158,11,.16);color:var(--saffron);box-shadow:inset 3px 0 0 var(--saffron)}
-.list>.li.plans-row{background:var(--navy);color:var(--saffron);font-weight:700;border-radius:12px;padding:14px 14px;margin:6px 0;border-bottom:0}
-.list>.li.plans-row .bold{color:var(--saffron)}
-.list>.li.plans-row:hover{background:var(--primary)}
 
 /* First sign-in screen (landing): blue, logo and name centred, two big white rounded buttons at the bottom. */
 .welcome{min-height:100vh;min-height:100dvh;background:#1A5FD0;color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:max(32px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));box-sizing:border-box}
@@ -366,7 +357,7 @@ window.I18N_TX={"hi": {"No internet connection. Please check and try again.": "�
   "terms_draft": "DRAFT for review. Not final. Not yet published.",
   "terms_back": "Back to BizGrow",
   "terms_s1_h": "Free to use",
-  "terms_s1_p": "BizGrow is free to use. Billing, stock, udhar and daily reports are free. Online payments at checkout and order tracking are locked extras. They are not part of the free core.",
+  "terms_s1_p": "BizGrow is free to use. Billing, stock, udhar and daily reports are free.",
   "terms_s2_h": "Your shop's data",
   "terms_s2_p": "The data you enter belongs to your shop: items, bills, customers, udhar, expenses and notes. You can download all of it, correct it, or delete it at any time.",
   "terms_s3_h": "Where data is stored",
@@ -1586,238 +1577,6 @@ window.I18N_TX={"hi": {"No internet connection. Please check and try again.": "�
 })();
 
 </script><script>
-/* BizGrow v2: text for promo codes, online payment and the platform owner's promo screen (on the Plan page). English, Hindi, Marathi, Gujarati. */
-(function () {
-  'use strict';
-  window.I18N = window.I18N || {};
-  var X = {
-    en: {
-      bl_promo_title: "Have a promo code?",
-      bl_promo_sub: "Type the code you got from BizGrow. It turns on the plan for your shop.",
-      bl_promo_ph: "Code",
-      bl_promo_btn: "Use code",
-      bl_promo_need: "Type the code first.",
-      bl_promo_ok: "Done. Your shop is now on {plan}.",
-      bl_promo_until: "It lasts until {date}.",
-      bl_pay_title: "Pay online",
-      bl_pay_sub: "Pay for a plan by UPI, card or net banking. Your plan turns on once the payment is confirmed.",
-      bl_pay_btn: "Pay for {plan}",
-      bl_pay_soon: "Online payment coming soon",
-      bl_pay_soon_note: "You can still pay by the manual way or use a promo code.",
-      bl_pay_done: "Payment received. Your shop is now on {plan}.",
-      bl_pay_pending: "Payment received. Your plan will update as soon as it is confirmed.",
-      bl_admin_link: "Promo codes (for the BizGrow owner)",
-      bl_adm_title: "Promo codes",
-      bl_adm_sub: "Only the BizGrow owner can see and make codes here.",
-      bl_adm_new: "Make a new code",
-      bl_adm_code: "Code (letters and numbers, a dash is allowed)",
-      bl_adm_plan: "Plan",
-      bl_adm_dur: "How long",
-      bl_adm_d30: "30 days",
-      bl_adm_d90: "90 days",
-      bl_adm_d365: "1 year",
-      bl_adm_forever: "Forever",
-      bl_adm_max: "How many shops can use it",
-      bl_adm_exp: "Stop on (optional)",
-      bl_adm_make: "Make code",
-      bl_adm_list: "Codes",
-      bl_adm_none: "No codes yet.",
-      bl_adm_used: "Used {n} of {m}",
-      bl_adm_on: "On",
-      bl_adm_off: "Off",
-      bl_adm_switch_off: "Switch off",
-      bl_adm_switch_on: "Switch on",
-      bl_adm_made: "Code {code} is ready.",
-      bl_no_access: "Only the BizGrow owner can open this page.",
-      bl_back: "Back to plans",
-      bl_forever: "Forever",
-      bl_until_label: "Until",
-      bl_fail: "Something went wrong. Please try again.",
-      bl_plan_fail: "The plan could not be loaded just now. Your sign-in is fine. Tap Try again.",
-      bl_retry: "Try again",
-      bl_ends_in: "Your {plan} plan ends in {n} days, on {date}. After that the shop goes back to {back}. Your data is kept.",
-      bl_notice_unapplied: "We received your online payment for the {plan} plan, but your shop is already on a plan at or above it, so nothing was changed. Please contact BizGrow with your payment reference so we can sort it out.",
-      bl_ends_tomorrow: "Your {plan} plan ends tomorrow, on {date}. After that the shop goes back to {back}. Your data is kept.",
-      bl_ends_today: "Your {plan} plan ends today. After that the shop goes back to {back}. Your data is kept.",
-      bl_adm_left: "{n} left",
-      bl_adm_who: "Who used it",
-      bl_adm_who_hide: "Hide",
-      bl_adm_who_none: "Nobody has used this code yet.",
-      bl_adm_who_row: "{shop} · {plan} · ends {date} · used on {when}",
-      bl_adm_who_row_good: "{shop} · {plan} · for good · used on {when}"
-    },
-    hi: {
-      bl_promo_title: "क्या आपके पास प्रोमो कोड है?",
-      bl_promo_sub: "BizGrow से मिला कोड यहाँ लिखें। इससे आपकी दुकान का प्लान चालू हो जाएगा।",
-      bl_promo_ph: "कोड",
-      bl_promo_btn: "कोड लगाएँ",
-      bl_promo_need: "पहले कोड लिखें।",
-      bl_promo_ok: "हो गया। अब आपकी दुकान {plan} प्लान पर है।",
-      bl_promo_until: "यह {date} तक चलेगा।",
-      bl_pay_title: "ऑनलाइन पैसे दें",
-      bl_pay_sub: "UPI, कार्ड या नेट बैंकिंग से प्लान के पैसे दें। पैसे पक्के होते ही आपका प्लान चालू हो जाएगा।",
-      bl_pay_btn: "{plan} के पैसे दें",
-      bl_pay_soon: "ऑनलाइन भुगतान जल्द आ रहा है",
-      bl_pay_soon_note: "आप अभी भी तरीके से पैसे दे सकते हैं या प्रोमो कोड लगा सकते हैं।",
-      bl_pay_done: "पैसे मिल गए। अब आपकी दुकान {plan} प्लान पर है।",
-      bl_pay_pending: "पैसे मिल गए। पक्का होते ही आपका प्लान अपने आप बदल जाएगा।",
-      bl_admin_link: "प्रोमो कोड (BizGrow मालिक के लिए)",
-      bl_adm_title: "प्रोमो कोड",
-      bl_adm_sub: "यहाँ सिर्फ BizGrow मालिक कोड देख और बना सकते हैं।",
-      bl_adm_new: "नया कोड बनाएँ",
-      bl_adm_code: "कोड (अक्षर और अंक, बीच में डैश चल सकता है)",
-      bl_adm_plan: "प्लान",
-      bl_adm_dur: "कितने दिन",
-      bl_adm_d30: "30 दिन",
-      bl_adm_d90: "90 दिन",
-      bl_adm_d365: "1 साल",
-      bl_adm_forever: "हमेशा के लिए",
-      bl_adm_max: "कितनी दुकानें इसे लगा सकती हैं",
-      bl_adm_exp: "इस तारीख को बंद हो (जरूरी नहीं)",
-      bl_adm_make: "कोड बनाएँ",
-      bl_adm_list: "कोड",
-      bl_adm_none: "अभी कोई कोड नहीं है।",
-      bl_adm_used: "{m} में से {n} लगे",
-      bl_adm_on: "चालू",
-      bl_adm_off: "बंद",
-      bl_adm_switch_off: "बंद करें",
-      bl_adm_switch_on: "चालू करें",
-      bl_adm_made: "कोड {code} तैयार है।",
-      bl_no_access: "यह पेज सिर्फ BizGrow मालिक खोल सकते हैं।",
-      bl_back: "प्लान पर वापस",
-      bl_forever: "हमेशा के लिए",
-      bl_until_label: "तक",
-      bl_fail: "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
-      bl_plan_fail: "प्लान अभी लोड नहीं हो सका। आपका साइन-इन ठीक है। फिर से कोशिश करें दबाएँ।",
-      bl_retry: "फिर से कोशिश करें",
-      bl_ends_in: "आपका {plan} प्लान {n} दिनों में, {date} को खत्म होगा। उसके बाद दुकान {back} पर वापस चली जाएगी। आपका डेटा रखा रहेगा।",
-      bl_notice_unapplied: "आपका {plan} प्लान का ऑनलाइन भुगतान मिल गया है, लेकिन आपकी दुकान पहले से उसके बराबर या ऊपर के प्लान पर है, इसलिए कुछ नहीं बदला गया। कृपया अपना भुगतान नंबर लेकर BizGrow से संपर्क करें, ताकि हम इसे ठीक कर सकें।",
-      bl_ends_tomorrow: "आपका {plan} प्लान कल, {date} को खत्म होगा। उसके बाद दुकान {back} पर वापस चली जाएगी। आपका डेटा रखा रहेगा।",
-      bl_ends_today: "आपका {plan} प्लान आज खत्म हो रहा है। उसके बाद दुकान {back} पर वापस चली जाएगी। आपका डेटा रखा रहेगा।",
-      bl_adm_left: "{n} बाकी",
-      bl_adm_who: "किसने इस्तेमाल किया",
-      bl_adm_who_hide: "छिपाएँ",
-      bl_adm_who_none: "अभी तक किसी ने यह कोड इस्तेमाल नहीं किया है।",
-      bl_adm_who_row: "{shop} · {plan} · {date} तक · {when} को इस्तेमाल हुआ",
-      bl_adm_who_row_good: "{shop} · {plan} · हमेशा के लिए · {when} को इस्तेमाल हुआ"
-    },
-    mr: {
-      bl_promo_title: "प्रोमो कोड आहे का?",
-      bl_promo_sub: "BizGrow कडून मिळालेला कोड इथे टाइप करा. त्यामुळे तुमच्या दुकानाचा प्लॅन चालू होईल.",
-      bl_promo_ph: "कोड",
-      bl_promo_btn: "कोड वापरा",
-      bl_promo_need: "आधी कोड टाइप करा.",
-      bl_promo_ok: "झाले. आता तुमचे दुकान {plan} प्लॅनवर आहे.",
-      bl_promo_until: "हा {date} पर्यंत चालेल.",
-      bl_pay_title: "ऑनलाइन पैसे भरा",
-      bl_pay_sub: "UPI, कार्ड किंवा नेट बँकिंगने प्लॅनचे पैसे भरा. पैसे पक्के झाल्यावर प्लॅन चालू होईल.",
-      bl_pay_btn: "{plan} चे पैसे भरा",
-      bl_pay_soon: "ऑनलाइन पेमेंट लवकरच येत आहे",
-      bl_pay_soon_note: "तुम्ही अजूनही नेहमीच्या पद्धतीने पैसे भरू शकता किंवा प्रोमो कोड वापरू शकता.",
-      bl_pay_done: "पैसे मिळाले. आता तुमचे दुकान {plan} प्लॅनवर आहे.",
-      bl_pay_pending: "पैसे मिळाले. पक्के झाल्यावर तुमचा प्लॅन आपोआप बदलेल.",
-      bl_admin_link: "प्रोमो कोड (BizGrow मालकासाठी)",
-      bl_adm_title: "प्रोमो कोड",
-      bl_adm_sub: "इथे फक्त BizGrow मालक कोड पाहू आणि बनवू शकतो.",
-      bl_adm_new: "नवीन कोड बनवा",
-      bl_adm_code: "कोड (अक्षरे आणि अंक, मध्ये डॅश चालतो)",
-      bl_adm_plan: "प्लॅन",
-      bl_adm_dur: "किती दिवस",
-      bl_adm_d30: "30 दिवस",
-      bl_adm_d90: "90 दिवस",
-      bl_adm_d365: "1 वर्ष",
-      bl_adm_forever: "कायमचा",
-      bl_adm_max: "किती दुकाने वापरू शकतात",
-      bl_adm_exp: "या तारखेला बंद व्हावा (ऐच्छिक)",
-      bl_adm_make: "कोड बनवा",
-      bl_adm_list: "कोड",
-      bl_adm_none: "अजून कोड नाहीत.",
-      bl_adm_used: "{m} पैकी {n} वापरले",
-      bl_adm_on: "चालू",
-      bl_adm_off: "बंद",
-      bl_adm_switch_off: "बंद करा",
-      bl_adm_switch_on: "चालू करा",
-      bl_adm_made: "कोड {code} तयार आहे.",
-      bl_no_access: "हे पान फक्त BizGrow मालक उघडू शकतो.",
-      bl_back: "प्लॅनकडे परत",
-      bl_forever: "कायमचा",
-      bl_until_label: "पर्यंत",
-      bl_fail: "काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.",
-      bl_plan_fail: "प्लॅन आत्ता लोड होऊ शकला नाही. तुमचे साइन-इन ठीक आहे. पुन्हा प्रयत्न करा दाबा.",
-      bl_retry: "पुन्हा प्रयत्न करा",
-      bl_ends_in: "तुमचा {plan} प्लॅन {n} दिवसांनी, {date} रोजी संपेल. त्यानंतर दुकान {back} वर परत जाईल. तुमचा डेटा जपून ठेवला जाईल.",
-      bl_notice_unapplied: "तुमचे {plan} प्लॅनचे ऑनलाइन पेमेंट मिळाले आहे, पण दुकान आधीच त्याच्या बरोबरीच्या किंवा वरच्या प्लॅनवर आहे, म्हणून काहीही बदलले नाही. कृपया तुमचा पेमेंट नंबर घेऊन BizGrow शी संपर्क साधा, म्हणजे आम्ही ते नीट करू शकू.",
-      bl_ends_tomorrow: "तुमचा {plan} प्लॅन उद्या, {date} रोजी संपेल. त्यानंतर दुकान {back} वर परत जाईल. तुमचा डेटा जपून ठेवला जाईल.",
-      bl_ends_today: "तुमचा {plan} प्लॅन आज संपत आहे. त्यानंतर दुकान {back} वर परत जाईल. तुमचा डेटा जपून ठेवला जाईल.",
-      bl_adm_left: "{n} शिल्लक",
-      bl_adm_who: "कोणी वापरला",
-      bl_adm_who_hide: "लपवा",
-      bl_adm_who_none: "अजून कोणीही हा कोड वापरलेला नाही.",
-      bl_adm_who_row: "{shop} · {plan} · {date} पर्यंत · {when} रोजी वापरला",
-      bl_adm_who_row_good: "{shop} · {plan} · कायमसाठी · {when} रोजी वापरला"
-    },
-    gu: {
-      bl_promo_title: "પ્રોમો કોડ છે?",
-      bl_promo_sub: "BizGrow તરફથી મળેલો કોડ અહીં લખો. તેનાથી તમારી દુકાનનો પ્લાન ચાલુ થશે.",
-      bl_promo_ph: "કોડ",
-      bl_promo_btn: "કોડ વાપરો",
-      bl_promo_need: "પહેલા કોડ લખો.",
-      bl_promo_ok: "થઈ ગયું. હવે તમારી દુકાન {plan} પ્લાન પર છે.",
-      bl_promo_until: "તે {date} સુધી ચાલશે.",
-      bl_pay_title: "ઓનલાઇન પૈસા ચૂકવો",
-      bl_pay_sub: "UPI, કાર્ડ કે નેટ બેંકિંગથી પ્લાનના પૈસા ચૂકવો. પૈસા પાક્કા થતાં જ પ્લાન ચાલુ થઈ જશે.",
-      bl_pay_btn: "{plan} માટે પૈસા ચૂકવો",
-      bl_pay_soon: "ઓનલાઇન પેમેન્ટ જલ્દી આવી રહ્યું છે",
-      bl_pay_soon_note: "તમે હજી પણ જૂની રીતે ચૂકવી શકો છો અથવા પ્રોમો કોડ વાપરી શકો છો.",
-      bl_pay_done: "પૈસા મળી ગયા. હવે તમારી દુકાન {plan} પ્લાન પર છે.",
-      bl_pay_pending: "પૈસા મળી ગયા. પાક્કું થતાં તમારો પ્લાન આપોઆપ બદલાઈ જશે.",
-      bl_admin_link: "પ્રોમો કોડ (BizGrow ના માલિક માટે)",
-      bl_adm_title: "પ્રોમો કોડ",
-      bl_adm_sub: "અહીં ફક્ત BizGrow ના માલિક કોડ જોઈ અને બનાવી શકે છે.",
-      bl_adm_new: "નવો કોડ બનાવો",
-      bl_adm_code: "કોડ (અક્ષરો અને અંક, વચ્ચે ડેશ ચાલે)",
-      bl_adm_plan: "પ્લાન",
-      bl_adm_dur: "કેટલા દિવસ",
-      bl_adm_d30: "30 દિવસ",
-      bl_adm_d90: "90 દિવસ",
-      bl_adm_d365: "1 વર્ષ",
-      bl_adm_forever: "કાયમ માટે",
-      bl_adm_max: "કેટલી દુકાનો વાપરી શકે",
-      bl_adm_exp: "આ તારીખે બંધ થાય (ફરજિયાત નથી)",
-      bl_adm_make: "કોડ બનાવો",
-      bl_adm_list: "કોડ",
-      bl_adm_none: "હજી કોઈ કોડ નથી.",
-      bl_adm_used: "{m} માંથી {n} વપરાયા",
-      bl_adm_on: "ચાલુ",
-      bl_adm_off: "બંધ",
-      bl_adm_switch_off: "બંધ કરો",
-      bl_adm_switch_on: "ચાલુ કરો",
-      bl_adm_made: "કોડ {code} તૈયાર છે.",
-      bl_no_access: "આ પેજ ફક્ત BizGrow ના માલિક ખોલી શકે છે.",
-      bl_back: "પ્લાન પર પાછા",
-      bl_forever: "કાયમ માટે",
-      bl_until_label: "સુધી",
-      bl_fail: "કંઈક ગડબડ થઈ. કૃપા કરીને ફરી પ્રયાસ કરો.",
-      bl_plan_fail: "પ્લાન અત્યારે લોડ ન થયો. તમારું સાઇન-ઇન બરાબર છે. ફરી પ્રયાસ કરો દબાવો.",
-      bl_retry: "ફરી પ્રયાસ કરો",
-      bl_ends_in: "તમારો {plan} પ્લાન {n} દિવસમાં, {date} ના રોજ પૂરો થશે. ત્યાર પછી દુકાન {back} પર પાછી જશે. તમારો ડેટા સચવાયેલો રહેશે.",
-      bl_notice_unapplied: "અમને તમારું {plan} પ્લાનનું ઓનલાઇન પેમેન્ટ મળ્યું છે, પણ દુકાન પહેલેથી તેના બરાબર કે ઉપરના પ્લાન પર છે, તેથી કંઈ બદલાયું નથી. કૃપા કરીને તમારો પેમેન્ટ નંબર લઈને BizGrow નો સંપર્ક કરો, જેથી અમે તેને ઠીક કરી શકીએ.",
-      bl_ends_tomorrow: "તમારો {plan} પ્લાન કાલે, {date} ના રોજ પૂરો થશે. ત્યાર પછી દુકાન {back} પર પાછી જશે. તમારો ડેટા સચવાયેલો રહેશે.",
-      bl_ends_today: "તમારો {plan} પ્લાન આજે પૂરો થાય છે. ત્યાર પછી દુકાન {back} પર પાછી જશે. તમારો ડેટા સચવાયેલો રહેશે.",
-      bl_adm_left: "{n} બાકી",
-      bl_adm_who: "કોણે વાપર્યો",
-      bl_adm_who_hide: "છુપાવો",
-      bl_adm_who_none: "હજી સુધી કોઈએ આ કોડ વાપર્યો નથી.",
-      bl_adm_who_row: "{shop} · {plan} · {date} સુધી · {when} ના રોજ વાપર્યો",
-      bl_adm_who_row_good: "{shop} · {plan} · કાયમ માટે · {when} ના રોજ વાપર્યો"
-    }
-  };
-  Object.keys(X).forEach(function (l) {
-    window.I18N[l] = Object.assign(window.I18N[l] || {}, X[l]);
-  });
-})();
-
-</script><script>
 /* BizGrow v2: connection settings. Only the public (publishable) key lives here, and that is safe in the browser.
    Never put a secret or service key in this file. Leave both values empty to run the demo only.
    Add ?demo=1 to the web address to open the demo even when these values are set. */
@@ -1876,7 +1635,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     var st = {
       seq: 100,
       session: { uid: null },
-      shop: { id: 1, name: 'Sharma General Store (example)', phone: '9800000000', address: 'Example Road, Pune', gstin: '', upi_id: 'sharma@upi', category: 'kirana', lang: 'en', store_enabled: false, store_slug: '', onboarded: true, assistant_name: 'Chotu', staff_discount_limit: 50, plan: 'all' },
+      shop: { id: 1, name: 'Sharma General Store (example)', phone: '9800000000', address: 'Example Road, Pune', gstin: '', upi_id: 'sharma@upi', category: 'kirana', lang: 'en', store_enabled: false, store_slug: '', onboarded: true, assistant_name: 'Chotu', staff_discount_limit: 50 },
       users: [
         { id: 1, name: 'Demo Owner', email: 'owner@example.com', v2role: 'owner', status: 'active' },
         { id: 2, name: 'Sunita (cashier)', email: 'sunita@example.com', v2role: 'cashier', status: 'active' },
@@ -1975,31 +1734,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   function can(u, p) { return true; }
   function need(st, p, msg) { var u = me(st); if (!u) throw E('Please log in again.', 401); return u; }
 
-  // Plans (patch-14): the same limits as the plans table in the database. Change both together.
-  var PLANS = [
-    { code: 'free', name: 'Free', sort_order: 1, bills_per_month: 30, max_items: 50, max_people: 2, features: { online_store: false, suppliers: false, udhar_reminders: false, voice: false, full_reports: false } },
-    { code: 'growth', name: 'Growth', sort_order: 2, bills_per_month: 300, max_items: 500, max_people: 5, features: { online_store: true, suppliers: true, udhar_reminders: true, voice: false, full_reports: true } },
-    { code: 'all', name: 'All Features', sort_order: 3, bills_per_month: null, max_items: null, max_people: null, features: { online_store: true, suppliers: true, udhar_reminders: true, voice: true, full_reports: true } }
-  ];
-  // A demo shop saved before plans existed counts as an existing shop, so it gets All Features.
-  function planOf(st) { var code = st.shop.plan || 'all'; return PLANS.filter(function (p) { return p.code === code; })[0] || PLANS[2]; }
-  function planCap(st, field, count, msg) { var p = planOf(st); if (p[field] != null && count >= p[field]) throw E(msg(p), 403); }
-  function planFeature(st, f, msg) { if (!planOf(st).features[f]) throw E(msg(planOf(st)), 403); }
-  var DEMO_PROMOS = [];
-  function planView(st) {
-    var bills = liveSales(st).filter(function (s) { return s.date.slice(0, 7) === todayS().slice(0, 7); }).length;
-    var out = Object.assign({}, planOf(st), { usage: { bills: bills, items: st.products.filter(function (x) { return !x.deleted_at; }).length, people: st.users.filter(function (u) { return !u.deleted_at; }).length } });
-    out.requested = st.shop.plan_request ? { to_plan: st.shop.plan_request.to_plan, at: st.shop.plan_request.at } : null;
-    // Demo: a code with an end date shows how many days are left (the database does this for real shops).
-    if (st.shop.plan_until && new Date(st.shop.plan_until) > new Date()) {
-      var left = Math.max(0, Math.ceil((new Date(st.shop.plan_until) - new Date()) / 86400000));
-      out.plan_until = st.shop.plan_until;
-      out.days_left = left;
-      out.plan_until_text = new Date(st.shop.plan_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-      out.back_to = 'free'; out.back_to_name = 'Free';
-    }
-    return out;
-  }
 
   function audit(st, u, action, entity, entityId, label, before, after) {
     st.audit.unshift({ id: nid(st), at: nowIso(), by: u.name, role: u.v2role, action: action, entity: entity, entity_id: entityId, label: label, before: before || null, after: after || null, undone: false });
@@ -2118,7 +1852,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (b.date < date) { if (!can(u, 'backdate')) throw E('Only the owner or manager can back-date a bill', 403); date = b.date; }
     }
     var total = Math.round((sub - disc) * 100) / 100;
-    planCap(st, 'bills_per_month', liveSales(st).filter(function (s) { return s.date.slice(0, 7) === date.slice(0, 7); }).length, function (p) { return 'The ' + p.bills_per_month + ' bills for this month are used up on the ' + p.name + ' plan. Ask BizGrow about the next plan.'; });
     var paid = method === 'udhar' ? Math.min(total, Math.max(0, num(b.paid) || 0)) : total;
     var dueS = method === 'udhar' ? addDays(date, 30) : null;
     if (method === 'udhar' && cust.advance > 0 && paid < total) { var use = Math.min(cust.advance, total - paid); paid += use; cust.advance -= use; }
@@ -2259,57 +1992,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       return { ok: true, consent: st.consents[st.consents.length - 1] };
     }
     if (path === '/language' && method === 'PUT') { st.shop.lang = b.lang || 'en'; save(st); return { ok: true }; }
-    // Plans (patch-14): the shop's plan and usage, the three plans, and a manual request for the BizGrow team.
-    if (path === '/plan' && method === 'GET') return planView(st);
-    if (path === '/plans' && method === 'GET') return { items: PLANS };
-    if (path === '/plan/request' && method === 'POST') {
-      need(st, 'settings', 'Only the owner can ask for a plan change.');
-      var want = String(b.plan || '').trim().toLowerCase();
-      if (!PLANS.some(function (p) { return p.code === want; })) throw E('Pick a plan');
-      if (want === planOf(st).code) throw E('That is already your plan');
-      st.shop.plan_request = { to_plan: want, at: nowIso() }; save(st);
-      return { ok: true, to_plan: want };
-    }
-    // Promo codes and online payment (patch-15). Demo only: nothing is charged and codes live in this browser's memory.
-    if (path === '/promo/redeem' && method === 'POST') {
-      need(st, 'settings', 'Only the owner can use a promo code.');
-      var dc = String(b.code || '').replace(/\s+/g, '').toUpperCase();
-      var dp = DEMO_PROMOS.filter(function (x) { return x.code === dc; })[0];
-      if (!dp || !dp.active) return { ok: false, message: 'That code is not valid or has ended.' };
-      if (dp.used_count >= dp.max_uses) return { ok: false, message: 'This code has been used up.' };
-      dp.used_count += 1;
-      var dUntil = dp.duration_days ? new Date(Date.now() + dp.duration_days * 86400000).toISOString() : null;
-      st.shop.plan = dp.plan; st.shop.plan_until = dUntil; save(st);
-      dp.redemptions = dp.redemptions || [];
-      dp.redemptions.unshift({ shop_name: st.shop.name || 'Demo shop', plan: dp.plan, plan_until: dUntil, redeemed_at: nowIso() });
-      var dpl = PLANS.filter(function (p) { return p.code === dp.plan; })[0] || { name: dp.plan };
-      return { ok: true, plan: dp.plan, plan_name: dpl.name, plan_until: dUntil };
-    }
-    if (path === '/billing/config' && method === 'GET') return { enabled: false, message: 'Online payment coming soon.' };
-    if (path === '/billing/create-order' && method === 'POST') throw E('Online payment coming soon. You can still pay by the manual way or use a promo code.', 503);
-    // Demo: the platform owner's screens show only when the demo address has &admin=1, so public demo visitors never see them.
-    if (path === '/admin/me' && method === 'GET') return { admin: /[?&]admin=1(&|$)/.test(location.search) };
-    if (path === '/admin/promos' && method === 'GET') return { items: DEMO_PROMOS.slice() };
-    if (path === '/admin/promos' && method === 'POST') {
-      var nc = String(b.code || '').trim().toUpperCase();
-      if (!/^[A-Z0-9][A-Z0-9-]{3,29}$/.test(nc)) throw E('The code must be 4 to 30 letters or numbers (a dash is allowed inside).');
-      if (DEMO_PROMOS.some(function (x) { return x.code === nc; })) throw E('That code already exists. Pick another.');
-      var mu = parseInt(b.max_uses, 10);
-      if (!(mu >= 1 && mu <= 10000)) throw E('Pick how many shops can use it');
-      var made = { id: 'demo-' + (DEMO_PROMOS.length + 1), code: nc, plan: b.plan || 'growth', duration_days: b.duration_days == null ? null : Number(b.duration_days), max_uses: mu, used_count: 0, expires_at: b.expires_at || null, active: true };
-      DEMO_PROMOS.push(made);
-      return { id: made.id, ok: true, code: nc };
-    }
-    if (path === '/admin/promos/usage' && method === 'POST') {
-      var du = DEMO_PROMOS.filter(function (x) { return x.id === b.id; })[0];
-      return { items: du ? (du.redemptions || []).slice() : [] };
-    }
-    if (path === '/admin/promos/active' && method === 'POST') {
-      var pz = DEMO_PROMOS.filter(function (x) { return x.id === b.id; })[0];
-      if (!pz) throw E('That code was not found.');
-      pz.active = b.active === true;
-      return { ok: true };
-    }
     if (path === '/onboarding' && method === 'PUT') return { ok: true };
     if (path === '/business-type' && method === 'PUT') {
       need(st, 'settings', 'Only the owner can change shop details');
@@ -2326,7 +2008,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     // Online store on or off. The link name is made once and kept (the real server does the same).
     if (path === '/store' && method === 'PUT') {
       need(st, 'settings', 'Only the owner can turn the online store on or off');
-      if (b.enabled === true) planFeature(st, 'online_store', function (p) { return 'The online store is not on your plan. Ask BizGrow about upgrading.'; });
       st.shop.store_enabled = b.enabled === true;
       if (!st.shop.store_slug) st.shop.store_slug = slugOf(st.shop.name);
       save(st); return { ok: true, store_enabled: st.shop.store_enabled, store_slug: st.shop.store_slug };
@@ -2383,7 +2064,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       var ps = num(b.stock || 0); if (!isFinite(ps)) throw E('Stock must be a number');
       if (ps < 0) throw E('Stock cannot be negative');
       var rl = num(b.reorder || 0); if (!isFinite(rl) || rl < 0) throw E('Reorder level must be 0 or more');
-      planCap(st, 'max_items', st.products.filter(function (x) { return !x.deleted_at; }).length, function (p) { return 'Your ' + p.name + ' plan allows ' + p.max_items + ' items. Remove some items or ask BizGrow about the next plan.'; });
       var np = { id: nid(st), name: pn, sku: b.sku || '', category: b.category || 'General', unit: b.unit || 'pc', price: pp, cost: pc, stock: ps, reorder: rl, deleted_at: null };
       st.products.push(np); audit(st, cu, 'create', 'product', np.id, 'Item ' + pn, null, { deleted_at: null }); save(st); return { id: np.id };
     }
@@ -2539,7 +2219,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (path === '/team' && method === 'GET') return { members: st.users.filter(function (u2) { return !u2.deleted_at; }).map(function (u2) { return { id: u2.id, name: u2.name, email: u2.email, role: appRole(u2), status: u2.status }; }) };
     if (path === '/team/invite' && method === 'POST') {
       need(st, 'team', 'Only the owner can invite staff');
-      planCap(st, 'max_people', st.users.filter(function (u) { return !u.deleted_at; }).length, function (p) { return 'Your ' + p.name + ' plan allows ' + p.max_people + ' people in the shop. Remove someone or ask BizGrow about the next plan.'; });
       var tn = text(b.name || b.email || 'New staff', 'Name', 60); var tok = 'demo-' + nid(st);
       st.users.push({ id: nid(st), name: tn, email: b.email || '', v2role: b.role === 'manager' ? 'manager' : 'cashier', status: 'invited', token: tok });
       save(st); return { token: tok };
@@ -2551,7 +2230,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (k === 'tasks' && id && method === 'PUT') { need(st, 'task', 'Only owner or manager can change tasks'); var tk = st.tasks.find(function (x) { return x.id === id; }); if (tk) tk.done = !!b.done; save(st); return { ok: true }; }
     if (k === 'tasks' && id && method === 'DELETE') { need(st, 'task', 'Only owner or manager can delete tasks'); st.tasks = st.tasks.filter(function (x) { return x.id !== id; }); save(st); return { ok: true }; }
     if (k === 'suppliers' && !parts[1] && method === 'GET') return st.suppliers.slice();
-    if (k === 'suppliers' && !parts[1] && method === 'POST') { need(st, 'supplier', 'Your role cannot add suppliers'); planFeature(st, 'suppliers', function (p) { return 'Suppliers are not on your ' + p.name + ' plan. Ask BizGrow about upgrading.'; }); st.suppliers.push({ id: nid(st), name: text(b.name, 'Supplier name'), phone: String(b.phone || ''), items: String(b.items || '').slice(0, 120), note: String(b.note || '').slice(0, 120) }); save(st); return { ok: true }; }
+    if (k === 'suppliers' && !parts[1] && method === 'POST') { need(st, 'supplier', 'Your role cannot add suppliers'); st.suppliers.push({ id: nid(st), name: text(b.name, 'Supplier name'), phone: String(b.phone || ''), items: String(b.items || '').slice(0, 120), note: String(b.note || '').slice(0, 120) }); save(st); return { ok: true }; }
     if (k === 'suppliers' && id && method === 'PUT') { need(st, 'supplier', 'Your role cannot change suppliers'); var sp = st.suppliers.find(function (x) { return x.id === id; }); if (sp) { sp.name = text(b.name, 'Supplier name'); sp.phone = String(b.phone || ''); sp.items = String(b.items || '').slice(0, 120); } save(st); return { ok: true }; }
     if (k === 'suppliers' && id && method === 'DELETE') { need(st, 'supplier', 'Your role cannot delete suppliers'); st.suppliers = st.suppliers.filter(function (x) { return x.id !== id; }); save(st); return { ok: true }; }
 
@@ -2788,7 +2467,7 @@ async function api(path,method='GET',body){
   if(method!=='GET'){o.headers['content-type']='application/json';o.body=JSON.stringify(body||{});}
   let r;try{r=await fetch('/api'+path,o);}catch(e){throw new Error('No internet connection. Please check and try again.');}
   // Only a real expired sign-in logs the owner out. The data layer marks that case with x-bg-session: gone.
-  // Any other 401 (a plan, billing or admin call that failed) is an ordinary error: the page shows a message and a retry.
+  // Any other 401 (a sale or admin call that failed) is an ordinary error: the page shows a message and a retry.
   if(r.status===401&&S.me&&r.headers.get('x-bg-session')==='gone'){S.me=null;render();throw new Error('Please sign in again.');}
   const ct=r.headers.get('content-type')||'';
   const d=ct.includes('json')?await r.json():await r.text();
@@ -2814,7 +2493,6 @@ settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4
 more:'M5 12h.01M12 12h.01M19 12h.01',
 team:'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8',
 privacy:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
-plans:'M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6-4.8-4.6 6.6-.9z',
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
 const LOGO=`<svg width="34" height="34" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fff"/><path d="M32 50V31" stroke="#0A192F" stroke-width="5" stroke-linecap="round"/><path d="M32 33C32 23 24 18 15 19c0 10 7 16 17 14Z" fill="#0A192F"/><path d="M32 29c0-8 6-13 15-12 0 9-6 14-15 12Z" fill="#F59E0B"/></svg>`;
@@ -2824,7 +2502,7 @@ const EXPCATS=['Milk & Dairy','Stock purchase','Shop rent','Staff wages','Electr
 const EXPCATS_CREATOR=[['Tools & software','c_exp_tools'],['Gear & equipment','c_exp_gear'],['Ads & promotion','c_exp_ads'],['Internet & phone','c_exp_internet'],['Travel','c_exp_travel'],['Freelancers & editors','c_exp_freelance'],['Other','c_exp_other']];
 // Permissions are parked (see parked/permissions/README.md): every signed-in user has full access for now.
 const isOwner=()=>!!S.me;
-const NAV=()=>[['home','home'],['sell','sell'],['bills','bills'],['khata','khata'],['stock','stock'],['expenses','expenses'],['reports','reports'],['suppliers','suppliers'],['tasks','tasks'],['store','store'],...(isOwner()?[['plans','plans'],['team','team'],['privacy','privacy'],['settings','settings']]:[])];
+const NAV=()=>[['home','home'],['sell','sell'],['bills','bills'],['khata','khata'],['stock','stock'],['expenses','expenses'],['reports','reports'],['suppliers','suppliers'],['tasks','tasks'],['store','store'],...(isOwner()?[['team','team'],['privacy','privacy'],['settings','settings']]:[])];
 const TABS=[['home','home'],['sell','sell'],['khata','khata'],['stock','stock'],['more','more']];
 
 /* ---------- modal ---------- */
@@ -2855,13 +2533,13 @@ async function render(){
   document.documentElement.lang=S.lang;
   const nav=NAV();
   $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand">${LOGO}<div>BizGrow<small>${esc(S.me.shop.name)}</small></div></div>
-  <nav class="nav">${nav.map(([k,i])=>`<a href="#/${k}" class="${S.page===k?'on':''}${k==='plans'?' plans-link':''}">${ic(i)}<span>${t(k)}</span></a>`).join('')}</nav>
+  <nav class="nav">${nav.map(([k,i])=>`<a href="#/${k}" class="${S.page===k?'on':''}">${ic(i)}<span>${t(k)}</span></a>`).join('')}</nav>
   ${isCreator()?clipsSide():`<a class="sidecta" target="_blank" rel="noopener" href="${revoLink('growing my business')}"><b>Consult RÊVO</b><span>Website · WhatsApp · Reels</span></a>`}<div class="who"><b>${esc(S.me.user.name)}</b><span class="muted">${S.me.role==='owner'?'Owner':S.me.role==='manager'?'Manager':'Staff'}</span><br><button data-act="logout">${t('signout')}</button></div></aside>
   <main class="main" id="view"><div class="empty">…</div></main>
-  <nav class="tabbar">${TABS.map(([k,i])=>`<a href="#/${k}" class="${(S.page===k||(k==='more'&&['suppliers','tasks','store','orders','team','privacy','settings','reports','expenses','plans'].includes(S.page)))?'on':''}">${ic(i)}<span>${t(k)}</span></a>`).join('')}</nav></div>`;
+  <nav class="tabbar">${TABS.map(([k,i])=>`<a href="#/${k}" class="${(S.page===k||(k==='more'&&['suppliers','tasks','store','orders','team','privacy','settings','reports','expenses'].includes(S.page)))?'on':''}">${ic(i)}<span>${t(k)}</span></a>`).join('')}</nav></div>`;
   const v=$('#view');
   try{
-    const P={home:pHome,sell:pSell,bills:pBills,khata:pKhata,stock:pStock,expenses:pExpenses,reports:pReports,suppliers:pSuppliers,tasks:pTasks,store:pStore,orders:pOrders,more:pMore,team:pTeam,privacy:pPrivacy,settings:pSettings,plans:pPlan}[S.page]||pHome;
+    const P={home:pHome,sell:pSell,bills:pBills,khata:pKhata,stock:pStock,expenses:pExpenses,reports:pReports,suppliers:pSuppliers,tasks:pTasks,store:pStore,orders:pOrders,more:pMore,team:pTeam,privacy:pPrivacy,settings:pSettings}[S.page]||pHome;
     await P(v,page.slice(1));
     if(window.BGV2&&BGV2.after)BGV2.after(S.page,v,page.slice(1));
     if(S.page==='home'){if(isOwner()&&!S.me.onboarded&&!sessionStorage.getItem('bg_skipob'))setTimeout(onboarding,300);else if(S.me.onboarded||!isOwner()){clearTimeout(S.popT);S.popT=setTimeout(revoPopup,3500);}}
@@ -3162,12 +2840,12 @@ const cartSub=()=>S.cart.reduce((s,i)=>s+i.qty*i.price,0);
 async function pSell(v){
   await Promise.all([loadProducts(),loadCustomers()]);
   const cats=[...new Set(S.products.map(p=>p.category).filter(Boolean))];
-  v.innerHTML=head(t('new_sale'),'Tap an item to add it to the bill')+`<div id="sellPlanNote" class="mb"></div><div class="pos"><div>
+  v.innerHTML=head(t('new_sale'),'Tap an item to add it to the bill')+`<div class="pos"><div>
    <div class="row mb"><input class="in grow" style="min-width:0" id="pq" placeholder="${t('search')} / scan barcode" value="${esc(S.q)}" autocomplete="off"><button class="btn sec" style="flex:none" data-act="scanbill">📷 ${t('scan_btn')}</button><button class="btn sec" style="flex:none" data-act="addcustom">+ Other</button></div>
    ${cats.length?`<div class="chips"><button class="chip ${!S.cat?'on':''}" data-act="cat" data-c="">All</button>${cats.map(c=>`<button class="chip ${S.cat===c?'on':''}" data-act="cat" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
    <div class="tiles" id="tiles"></div></div>
    <div class="card cart" id="cartcard"><h3>${t('cart')}</h3><div id="cartbox"></div></div></div><button class="cartbar hide" id="cartbar" data-act="gocart"></button>`;
-  drawTiles();drawCart();planNote('#sellPlanNote');
+  drawTiles();drawCart();
   $('#pq').addEventListener('input',e=>{S.q=e.target.value;drawTiles();});
   $('#pq').addEventListener('keydown',e=>{if(e.key==='Enter'){const q=S.q.trim().toLowerCase();const hit=S.products.find(p=>p.sku&&p.sku.toLowerCase()===q)||(visible().length===1&&visible()[0]);if(hit){addToCart(hit.id);S.q='';e.target.value='';drawTiles();}}});
 }
@@ -3243,10 +2921,8 @@ function receipt(r,cart,discount,extra){
    ${discount?`<div class="r"><span>Discount</span><span>-${inr(discount)}</span></div>`:''}<div class="r"><b>TOTAL</b><b>${inr(r.total)}</b></div>
    ${r.due>0?`<div class="r"><span>Paid</span><span>${inr(r.paid)}</span></div><div class="r"><b>Balance (udhar)</b><b>${inr(r.due)}</b></div>`:`<div class="r"><span>Paid by</span><span>${extra.method==='upi'?'UPI':'Cash'}</span></div>`}<hr><div style="text-align:center">Thank you!</div></div>
    <div class="grid g2 mt"><a class="btn" target="_blank" rel="noopener" href="${waLink(cust&&cust.phone,slipText(r,cart,discount))}">${t('share_whatsapp')}</a><button class="btn sec" onclick="window.print()">${t('print')}</button></div>
-   <div id="planNote"></div>
    <a class="btn sec block mt" target="_blank" rel="noopener" href="/api/invoice/${r.id}">Invoice / GST bill (PDF)</a>
    <button class="btn sec block mt" onclick="this.closest('.ov').close()">New sale</button>`);
-  planNote();
 }
 /* the bill text for WhatsApp, from a saved bill (same layout as the slip) */
 function billText(s,items){
@@ -3299,7 +2975,6 @@ const REM_TPL_NAME={polite:'Polite',firm:'Firm',friendly:'Friendly'};
 const remKey=()=>'bg_rem_'+new Date().toISOString().slice(0,10);
 function remText(tpl,c,amt){const base=t(REM_TPL[tpl]).replace('{name}',c.name).replace('{shop}',S.me.shop.name).replace('{amount}',inr(amt));const up=S.me.shop.upi_id?t('wa_upi').replace('{upi}',S.me.shop.upi_id)+' ':'';return base+' '+up+t('m_thanks');}
 async function pReminders(v){
-  if(planLocked(await planNow().catch(()=>null),'udhar_reminders')){v.innerHTML=head('Send reminders','Open WhatsApp with each message ready, then tap Send there.')+lockCard('udhar_reminders');return;}
   await loadCustomers();
   const tpl=S.remTpl&&REM_TPL[S.remTpl]?S.remTpl:'polite';
   const days=c=>c.last_credit?Math.floor((Date.now()-new Date(c.last_credit))/864e5):null;
@@ -3410,7 +3085,6 @@ ACT.delexp=async el=>{if(!confirm('Delete this expense?'))return;await api('/exp
 /* ---------- reports ---------- */
 const repChips=()=>`<div class="chips" style="margin:0"><button class="chip ${S.repDays===7?'on':''}" data-act="rdays" data-d="7">${t('week')}</button><button class="chip ${S.repDays===30?'on':''}" data-act="rdays" data-d="30">${t('month')}</button><button class="chip ${S.repDays===90?'on':''}" data-act="rdays" data-d="90">90 days</button></div>`;
 async function pReports(v){
-  if(planLocked(await planNow().catch(()=>null),'full_reports')&&S.repDays>7){v.innerHTML=head(t('reports'),'How your shop is doing',repChips())+lockCard('full_reports');return;}
   const [r,z]=await Promise.all([api('/reports?days='+S.repDays),api('/zreport')]);
   const days=[];for(let i=S.repDays-1;i>=0;i--){const d=new Date(Date.now()+IST-i*864e5).toISOString().slice(0,10);const f=r.daily.find(x=>x.d===d);days.push({d,s:f?f.sales:0});}
   const max=Math.max(1,...days.map(x=>x.s));const show=S.repDays<=14?days:days.filter((_,i)=>i%Math.ceil(days.length/14)===0);
@@ -3432,7 +3106,6 @@ ACT.rdays=el=>{S.repDays=+el.dataset.d;render();};
 
 /* ---------- suppliers ---------- */
 async function pSuppliers(v){
-  if(planLocked(await planNow().catch(()=>null),'suppliers')){v.innerHTML=head(t('suppliers'),'People you buy from')+lockCard('suppliers');return;}
   const l=(await api('/suppliers')).items;S.sup=l;
   v.innerHTML=head(t('suppliers'),'People you buy from',`<button class="btn" data-act="addsup">+ Add supplier</button>`)+`<div class="card">${l.length?`<div class="list">${l.map(s=>`<div class="li"><div class="avatar">${esc(s.name[0]||'?').toUpperCase()}</div><div class="grow"><div class="t">${esc(s.name)}</div><div class="d">${esc(s.items||'')}${s.note?' · '+esc(s.note):''}</div></div>${s.phone?`<a class="btn sec sm" href="tel:${esc(s.phone)}">Call</a><a class="btn sec sm" target="_blank" rel="noopener" href="${waLink(s.phone,t('wa_order').replace('{name}',s.name))}">WhatsApp</a>`:''}<button class="btn sec sm" data-act="editsup" data-id="${s.id}">${t('edit')}</button></div>`).join('')}</div>`:emptyBox('No suppliers yet','Save your wholesalers here so reordering is one tap.','<button class="btn" data-act="addsup">Add supplier</button>')}</div>${revoCard('stock')}`;
 }
@@ -3458,11 +3131,8 @@ async function pOrders(v){ v.innerHTML=head(t('orders'),t('ord_sub'))+'<div clas
 
 /* ---------- more (mobile) ---------- */
 async function pMore(v){
-  const items=[['bills','bills'],['reports','reports'],['expenses','expenses'],['suppliers','suppliers'],['tasks','tasks'],['store','store'],...(isOwner()?[['plans','plans'],['team','team'],['privacy','privacy'],['settings','settings']]:[])];
-  // Plans (owners only) gets a navy row with a saffron label, so it stands out on the white list.
-  const row=([k,i])=>k==='plans'
-    ?`<a class="li plans-row" href="#/plans"><span>${ic(i).replace('<svg','<svg width="22" height="22"')}</span><span class="grow bold">${t(k)}</span>›</a>`
-    :`<a class="li" href="#/${k}" style="color:inherit"><span style="color:var(--primary)">${ic(i).replace('<svg','<svg width="22" height="22"')}</span><span class="grow bold">${t(k)}</span>›</a>`;
+  const items=[['bills','bills'],['reports','reports'],['expenses','expenses'],['suppliers','suppliers'],['tasks','tasks'],['store','store'],...(isOwner()?[['team','team'],['privacy','privacy'],['settings','settings']]:[])];
+  const row=([k,i])=>`<a class="li" href="#/${k}" style="color:inherit"><span style="color:var(--primary)">${ic(i).replace('<svg','<svg width="22" height="22"')}</span><span class="grow bold">${t(k)}</span>›</a>`;
   v.innerHTML=head(t('more'),'')+`<div class="card"><div class="list">${items.map(row).join('')}</div></div>
   <div class="card mt">${isOwner()?'':langPick('moreLang')}<button class="btn sec block" data-act="logout">${t('signout')}</button></div>`;
 }
@@ -3492,41 +3162,7 @@ ACT.erase=()=>modal(`<h2 style="color:var(--danger)">Delete everything?</h2><p c
 FORM.erase=async(f,d)=>{await api('/privacy/erase','POST',d);S.me=null;location.hash='';render();};
 
 /* ---------- settings ---------- */
-/* plans (patch-14): the shop's plan and usage come from GET /plan; the three plans from GET /plans. Wording is in v2-i18n-stage3.js. */
-const planNow=()=>api('/plan');
-const planName=code=>t('s3_pn_'+code);
-const planLocked=(p,f)=>!!p&&!(p.features&&p.features[f]);
-function lockCard(feature){return `<div class="card lock-card"><b>${t('s3_lk_title')}</b><p class="small mt">${t('s3_lk_'+feature)}</p><a class="btn sm mt" href="#/settings/plan">${t('s3_lk_btn')}</a></div>`;}
-function meterHtml(p){if(p.bills_per_month==null)return '';const n=p.usage.bills,max=p.bills_per_month;const pct=Math.min(100,Math.round(n/max*100));return `<div class="mt"><div class="small">${t('s3_meter').replace('{n}',n).replace('{max}',max)}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;}
-function billNotice(p){if(p.bills_per_month==null)return '';const n=p.usage.bills,max=p.bills_per_month;if(n>=max)return `<p class="small mt" style="color:#7a4a00">${t('s3_bills_limit').replace('{n}',max)}</p>`;if(n>=Math.ceil(max*0.8))return `<p class="small mt" style="color:#7a4a00">${t('s3_bills_near')}</p>`;return '';}
-async function planNote(sel){const el=$(sel||'#planNote');if(!el)return;try{const p=await planNow();el.innerHTML=meterHtml(p)+billNotice(p);}catch(e){}}
-async function pPlan(v){
-  const [cur,list]=await Promise.all([planNow(),api('/plans')]);
-  const req=cur.requested;
-  const lim=n=>n==null?t('s3_unlimited'):String(n);
-  const yn=b=>b?t('s3_yes'):t('s3_no');
-  const rowsFor=p=>[
-    [t('s3_row_bills'),p.bills_per_month==null?t('s3_unlimited'):t('s3_per_month').replace('{n}',p.bills_per_month)],
-    [t('s3_row_people'),lim(p.max_people)],
-    [t('s3_row_items'),lim(p.max_items)],
-    [t('s3_row_store'),yn(p.features.online_store)],
-    [t('s3_row_sup'),yn(p.features.suppliers)],
-    [t('s3_row_rem'),yn(p.features.udhar_reminders)],
-    [t('s3_row_reports'),yn(p.features.full_reports)]
-  ];
-  const planCard=p=>{const isNow=p.code===cur.code;
-    // Owner: the buttons (Pay first, then the manual request) are filled in by v2-billing.js, so the page never shows the manual button alone.
-    const action=isNow?'':(isOwner()?`<div class="mt plan-act" data-plan-code="${esc(p.code)}"></div>`:`<p class="small muted mt">${t('s3_owner_only')}</p>`);
-    return `<div class="card${isNow?' plan-now':''}"><div class="row sp"><h3 style="margin:0">${esc(planName(p.code))}</h3>${isNow?`<span class="badge amber">${t('s3_current')}</span>`:''}</div><div class="list small mt">${rowsFor(p).map(([k,val])=>`<div class="li"><span class="grow">${esc(k)}</span><b>${esc(val)}</b></div>`).join('')}</div>${action}</div>`;};
-  // Opened from the sidebar or More (#/plans) there is no back link; #/settings/plan keeps its link back to Settings.
-  v.innerHTML=(S.page==='plans'?'':`<a class="link" href="#/settings">← ${t('settings')}</a>`)+head(t('s3_plan_title'),t('s3_plan_sub'))+
-  `<div class="card"><div class="row sp"><b>${esc(planName(cur.code))}</b><span class="badge amber">${t('s3_current')}</span></div>${meterHtml(cur)}${billNotice(cur)}</div>`+
-  (req?`<div class="card mt"><p class="small">${esc(t('s3_req_sent').replace('{plan}',planName(req.to_plan)))}</p></div>`:'')+
-  `<div class="plans mt" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${list.items.map(planCard).join('')}</div>`;
-}
-ACT.planreq=async el=>{try{await api('/plan/request','POST',{plan:el.dataset.plan});toast(t('s3_req_toast'));render();}catch(e){toast(e.message);}};
-async function pSettings(v,args){
-  if(args&&args[0]==='plan')return pPlan(v);
+async function pSettings(v){
   const s=S.me.shop;
   const cur=s.business_type||localStorage.getItem('bg_biztype_'+s.id)||'';
   const bizOpts=[['','—'],...['textile_trader','yarn_fabric','raw_material','other'].map(k=>[k,t('s3_bt_'+k)])].map(([k,l])=>`<option value="${k}" ${cur===k?'selected':''}>${l}</option>`).join('');
@@ -3536,14 +3172,13 @@ async function pSettings(v,args){
   <div class="f"><label>Address (on bills)</label><input class="in" name="address" value="${esc(s.address||'')}"></div>
   <div class="f"><label>GST number (optional)</label><input class="in" name="gstin" value="${esc(s.gstin||'')}"></div>
   <button class="btn" type="submit">${t('save')}</button></form></div><div class="card mt" style="max-width:640px"><h3>Setup questions</h3><p class="muted small mb">Change your answers about your shop any time.</p><button class="btn sec" data-act="redoob">Open setup</button></div>
-  <div class="card mt" style="max-width:640px"><h3>${t('s3_biz_title')}</h3><p class="muted small mb">${t('s3_biz_sub')}</p><form data-form="biztype"><div class="f"><select class="in" name="business_type">${bizOpts}</select></div><button class="btn sec" type="submit">${t('save')}</button></form></div>
-  <p class="small mt" style="max-width:640px"><a class="link" href="#/settings/plan">${t('s3_plan_link')}</a></p>`;
+  <div class="card mt" style="max-width:640px"><h3>${t('s3_biz_title')}</h3><p class="muted small mb">${t('s3_biz_sub')}</p><form data-form="biztype"><div class="f"><select class="in" name="business_type">${bizOpts}</select></div><button class="btn sec" type="submit">${t('save')}</button></form></div>`;
 }
 ACT.redoob=()=>onboarding();
 FORM.biztype=async(f,d)=>{const v=d.business_type||'';localStorage.setItem('bg_biztype_'+S.me.shop.id,v);const r=await api('/business-type','PUT',{business_type:v});S.me=await api('/me');toast(r&&r.saved_here?t('s3_biz_local'):t('s3_biz_saved'));render();};
 FORM.settings=async(f,d)=>{delete d.store_enabled;delete d.lang;const r=await api('/business','PUT',d);S.me=await api('/me');toast((r&&r.warning)||'Saved');render();};
 
-window.BGV2={ACT,FORM,S,api,render,toast,isOwner:()=>isOwner(),esc,inr,t,head,modal,go,lockCard,planNow,planLocked};
+window.BGV2={ACT,FORM,S,api,render,toast,isOwner:()=>isOwner(),esc,inr,t,head,modal,go};
 document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicStore&&BGV2.publicStore())return;boot();});
 
 })();
@@ -4584,10 +4219,7 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
 
   /* ---------- 1. Owner: the Store page ---------- */
   B.on('store', function (v) {
-    B.planNow().then(function (p) {
-      if (B.planLocked(p, 'online_store')) v.innerHTML = B.head(B.t('store'), B.t('st_sub')) + B.lockCard('online_store');
-      else renderStore(v);
-    }).catch(function () { renderStore(v); });
+    renderStore(v);
   });
 
   function renderStore(v) {
@@ -5088,334 +4720,6 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
 })();
 
 </script><script>
-/* BizGrow v2: "Have a promo code?", online payment (Razorpay through the Worker) and the platform owner's promo screen.
-   Shown on the Plan page (#/settings/plan). The owner-only promo screen is #/settings/plan/promos.
-   Loaded after app.js (window.BGV2). Plan prices and rules live in the database (patch-14, patch-15). */
-(function () {
-  'use strict';
-  var B = window.BGV2;
-  if (!B) return;
-  var esc = B.esc, t = B.t;
-  var RZP_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
-  var adminBox = null;
-  var adminKnown = null;
-  var adminPlanNames = {};
-
-  function fill(s, k, v) { return String(s).split('{' + k + '}').join(String(v)); }
-  function dayText(iso) {
-    try { return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }); }
-    catch (e) { return String(iso || '').slice(0, 10); }
-  }
-  function errText(e) { return (e && e.message) || t('bl_fail'); }
-
-  function loadRazorpay() {
-    if (window.Razorpay) return Promise.resolve();
-    return new Promise(function (ok, bad) {
-      var s = document.createElement('script');
-      s.src = RZP_SRC;
-      s.onload = function () { ok(); };
-      s.onerror = function () { bad(new Error(t('bl_fail'))); };
-      document.head.appendChild(s);
-    });
-  }
-
-  // Only a good answer is remembered. A failed check throws, so the page can show a retry instead of "no access".
-  async function isAdmin() {
-    if (adminKnown !== null) return adminKnown;
-    var r = await B.api('/admin/me');
-    adminKnown = !!(r && r.admin);
-    return adminKnown;
-  }
-
-  // Inline message and a Try again button. Used instead of a sign-out when a plan or admin load fails.
-  function retryBox(message, action) {
-    return '<div class="card mt"><p class="small">' + esc(message) + '</p>' +
-      '<div class="mt"><button class="btn sec sm" data-act="' + action + '">' + esc(t('bl_retry')) + '</button></div></div>';
-  }
-
-  // ---------- Plan page: promo card, pay buttons, link for the platform owner ----------
-  // The Plan page is reached from #/settings/plan and from #/plans (sidebar and More).
-  function onPlanScreen() { return B.S.page === 'plans' || B.S.page === 'settings'; }
-
-  async function planExtras(v) {
-    var cur, list, cfg, admin;
-    try {
-      var got = await Promise.all([
-        B.api('/plan'),
-        B.api('/plans'),
-        B.api('/billing/config').catch(function () { return { enabled: false }; }),
-        isAdmin()
-      ]);
-      cur = got[0]; list = (got[1] && got[1].items) || []; cfg = got[2] || {}; admin = got[3];
-    } catch (e) {
-      // The user may have moved to another page while this loaded.
-      if (!v.isConnected || !onPlanScreen()) return;
-      var failBox = document.createElement('div');
-      failBox.className = 'bg-billing';
-      failBox.innerHTML = retryBox(t('bl_plan_fail'), 'plan-retry');
-      v.appendChild(failBox);
-      return;
-    }
-    // The user may have moved to another page while this loaded.
-    if (!v.isConnected || !onPlanScreen()) return;
-
-    var box = document.createElement('div');
-    box.className = 'bg-billing';
-    var html = '';
-    // A paid or promo plan with an end date: a gentle note with the days left. Free shops show nothing.
-    if (cur && cur.plan_until_text && cur.days_left != null && cur.code !== 'free') {
-      var nLeft = Number(cur.days_left);
-      var key = nLeft <= 0 ? 'bl_ends_today' : (nLeft === 1 ? 'bl_ends_tomorrow' : 'bl_ends_in');
-      var note = fill(fill(fill(t(key), 'plan', cur.name || cur.code), 'n', nLeft), 'date', cur.plan_until_text);
-      note = fill(note, 'back', cur.back_to_name || 'Free');
-      html += '<div class="card mt" role="status"><p class="small" style="margin:0">' + esc(note) + '</p></div>';
-    }
-    // A payment that was received but did not raise the plan: the owner is asked to contact BizGrow (shown until a later upgrade).
-    if (cur && cur.billing_notice_plan) {
-      var noticeName = cur.billing_notice_plan;
-      list.forEach(function (pl) { if (pl.code === cur.billing_notice_plan) noticeName = pl.name || noticeName; });
-      html += '<div class="card mt" role="alert" data-test="billing-notice"><p class="small" style="margin:0">' +
-        esc(fill(t('bl_notice_unapplied'), 'plan', noticeName)) + '</p></div>';
-    }
-    // Only the shop owner can use a code or pay (the database and the Worker check this too).
-    if (B.isOwner()) {
-      html += '<div class="card mt"><h3 style="margin:0">' + esc(t('bl_pay_title')) + '</h3>' +
-        '<p class="small muted mt">' + esc(cfg.enabled ? t('bl_pay_sub') : t('bl_pay_soon_note')) + '</p></div>' +
-        '<div class="card mt"><h3 style="margin:0">' + esc(t('bl_promo_title')) + '</h3>' +
-        '<p class="small muted mt">' + esc(t('bl_promo_sub')) + '</p>' +
-        '<div class="row mt" style="gap:8px"><input id="blCode" class="in" style="flex:1;text-transform:uppercase" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="' + esc(t('bl_promo_ph')) + '">' +
-        '<button class="btn" data-act="bill-promo">' + esc(t('bl_promo_btn')) + '</button></div>' +
-        '<div id="blPromoMsg" class="small mt" role="status"></div></div>';
-    }
-    if (admin) {
-      html += '<div class="card mt"><a class="link" href="#/settings/plan/promos">' + esc(t('bl_admin_link')) + '</a></div>';
-    }
-    box.innerHTML = html;
-    v.appendChild(box);
-    if (B.isOwner()) fillPlanActions(v, cur, list, cfg);
-  }
-
-  // Each plan card (app.js leaves an empty slot for the owner) gets: Pay first when payments are on,
-  // or a disabled "Online payment coming soon" when they are off. The manual request stays as the secondary button.
-  function fillPlanActions(v, cur, list, cfg) {
-    var curOrder = cur.sort_order || 0;
-    var slots = v.querySelectorAll('.plan-act');
-    for (var i = 0; i < slots.length; i++) {
-      var el = slots[i];
-      var code = el.getAttribute('data-plan-code');
-      var p = list.filter(function (x) { return x.code === code; })[0];
-      if (!p || p.code === cur.code) continue;
-      var h = '';
-      if (p.sort_order > curOrder) {
-        if (cfg.enabled) {
-          h += '<button class="btn" data-act="bill-pay" data-plan="' + esc(p.code) + '">' +
-            esc(fill(t('bl_pay_btn'), 'plan', p.name)) + '</button>';
-        } else {
-          h += '<button class="btn sec" disabled>' + esc(t('bl_pay_soon')) + '</button>';
-        }
-      }
-      h += '<div class="mt"><button class="btn sec sm" data-act="planreq" data-plan="' + esc(p.code) + '">' +
-        esc(t('s3_ask_upgrade')) + '</button></div>';
-      el.innerHTML = h;
-    }
-  }
-
-  // Promo code redemption.
-  B.ACT['bill-promo'] = async function () {
-    var inp = document.getElementById('blCode');
-    var msg = document.getElementById('blPromoMsg');
-    var code = inp ? inp.value.replace(/\s+/g, '').toUpperCase() : '';
-    if (!code) { if (msg) msg.textContent = t('bl_promo_need'); return; }
-    try {
-      var r = await B.api('/promo/redeem', 'POST', { code: code });
-      if (r && r.ok) {
-        var text = fill(t('bl_promo_ok'), 'plan', r.plan_name || r.plan);
-        if (r.plan_until) text += ' ' + fill(t('bl_promo_until'), 'date', dayText(r.plan_until));
-        B.toast(text);
-        B.S.me = await B.api('/me');
-        B.render();
-        return;
-      }
-      if (msg) msg.textContent = (r && r.message) || t('bl_fail');
-    } catch (e) {
-      if (msg) msg.textContent = errText(e);
-    }
-  };
-
-  // Online payment: create the order on the server, open Razorpay checkout, confirm on the server.
-  B.ACT['bill-pay'] = async function (el) {
-    var plan = el.dataset.plan;
-    el.disabled = true;
-    try {
-      var o = await B.api('/billing/create-order', 'POST', { shop_id: B.S.me.shop.id, plan: plan });
-      await loadRazorpay();
-      var rz = new window.Razorpay({
-        key: o.keyId,
-        amount: o.amount,
-        currency: o.currency,
-        order_id: o.orderId,
-        name: 'BizGrow',
-        description: o.plan,
-        prefill: { name: (B.S.me.user && B.S.me.user.name) || '' },
-        handler: function (resp) { confirmPay(resp, o.plan); },
-        modal: { ondismiss: function () { el.disabled = false; } }
-      });
-      rz.open();
-    } catch (e) {
-      el.disabled = false;
-      B.toast(errText(e));
-    }
-  };
-
-  async function confirmPay(resp, planCode) {
-    try {
-      var r = await B.api('/billing/verify', 'POST', {
-        razorpay_order_id: resp.razorpay_order_id,
-        razorpay_payment_id: resp.razorpay_payment_id,
-        razorpay_signature: resp.razorpay_signature
-      });
-      B.toast(r && r.status === 'pending' ? t('bl_pay_pending') : fill(t('bl_pay_done'), 'plan', planCode));
-      B.S.me = await B.api('/me');
-      B.render();
-    } catch (e) {
-      B.toast(errText(e));
-    }
-  }
-
-  // ---------- Platform owner: make, list and switch off promo codes ----------
-  function adminBack() { return '<a class="link" href="#/settings/plan">← ' + esc(t('bl_back')) + '</a>'; }
-
-  async function adminScreen(v) {
-    v.innerHTML = '';
-    adminBox = document.createElement('div');
-    adminBox.className = 'bg-billing';
-    v.appendChild(adminBox);
-    var admin;
-    try { admin = await isAdmin(); }
-    catch (e) {
-      adminBox.innerHTML = adminBack() + retryBox(t('bl_plan_fail'), 'plan-retry');
-      return;
-    }
-    if (!admin) {
-      adminBox.innerHTML = adminBack() + '<div class="card mt"><p>' + esc(t('bl_no_access')) + '</p></div>';
-      return;
-    }
-    await drawAdmin();
-  }
-
-  async function drawAdmin() {
-    if (!adminBox) return;
-    var plans, codes;
-    try {
-      var got = await Promise.all([B.api('/plans'), B.api('/admin/promos')]);
-      plans = (got[0] && got[0].items) || [];
-      codes = (got[1] && got[1].items) || [];
-    } catch (e) {
-      adminBox.innerHTML = adminBack() + retryBox(errText(e), 'plan-retry');
-      return;
-    }
-    adminPlanNames = {};
-    plans.forEach(function (p) { adminPlanNames[p.code] = p.name; });
-    var planOpts = plans.map(function (p) { return '<option value="' + esc(p.code) + '">' + esc(p.name) + '</option>'; }).join('');
-    var form = '<div class="card mt"><h3 style="margin:0">' + esc(t('bl_adm_new')) + '</h3>' +
-      '<div class="mt"><label class="small">' + esc(t('bl_adm_code')) + '</label><input id="blNewCode" class="in" maxlength="30" style="text-transform:uppercase" autocomplete="off"></div>' +
-      '<div class="mt"><label class="small">' + esc(t('bl_adm_plan')) + '</label><select id="blNewPlan" class="in">' + planOpts + '</select></div>' +
-      '<div class="mt"><label class="small">' + esc(t('bl_adm_dur')) + '</label><select id="blNewDur" class="in">' +
-        '<option value="30">' + esc(t('bl_adm_d30')) + '</option>' +
-        '<option value="90">' + esc(t('bl_adm_d90')) + '</option>' +
-        '<option value="365">' + esc(t('bl_adm_d365')) + '</option>' +
-        '<option value="forever">' + esc(t('bl_adm_forever')) + '</option></select></div>' +
-      '<div class="mt"><label class="small">' + esc(t('bl_adm_max')) + '</label><input id="blNewMax" class="in" type="number" min="1" max="10000" value="1"></div>' +
-      '<div class="mt"><label class="small">' + esc(t('bl_adm_exp')) + '</label><input id="blNewExp" class="in" type="date"></div>' +
-      '<div class="mt"><button class="btn" data-act="bill-promo-make">' + esc(t('bl_adm_make')) + '</button></div></div>';
-
-    var rows = codes.length ? codes.map(function (c) {
-      var planName = (plans.filter(function (p) { return p.code === c.plan; })[0] || {}).name || c.plan;
-      var length = c.duration_days == null ? t('bl_forever') : c.duration_days + ' d';
-      var until = c.expires_at ? ' · ' + t('bl_until_label') + ' ' + dayText(c.expires_at) : '';
-      var used = fill(fill(t('bl_adm_used'), 'n', c.used_count), 'm', c.max_uses);
-      var left = Math.max(0, Number(c.max_uses || 0) - Number(c.used_count || 0));
-      used += ' · ' + fill(t('bl_adm_left'), 'n', left);
-      return '<div class="li"><div class="grow"><b>' + esc(c.code) + '</b><div class="small muted">' + esc(planName) + ' · ' +
-        esc(length) + until + '</div>' +
-        '<div class="small">' + esc(used) + '</div>' +
-        '<div class="mt"><button class="btn sec sm" data-act="bill-promo-who" data-id="' + esc(c.id) + '">' + esc(t('bl_adm_who')) + '</button></div>' +
-        '<div class="who-list"></div></div>' +
-        '<div><span class="badge ' + (c.active ? '' : ' amber') + '">' + esc(c.active ? t('bl_adm_on') : t('bl_adm_off')) + '</span>' +
-        '<div class="mt"><button class="btn sec sm" data-act="bill-promo-toggle" data-id="' + esc(c.id) + '" data-active="' + (c.active ? 'true' : 'false') + '">' +
-        esc(c.active ? t('bl_adm_switch_off') : t('bl_adm_switch_on')) + '</button></div></div></div>';
-    }).join('') : '<p class="small muted">' + esc(t('bl_adm_none')) + '</p>';
-
-    adminBox.innerHTML = adminBack() + B.head(t('bl_adm_title'), t('bl_adm_sub')) + form +
-      '<div class="card mt"><h3 style="margin:0">' + esc(t('bl_adm_list')) + '</h3><div class="list mt">' + rows + '</div></div>';
-  }
-
-  // Who used a code: the shop, the plan it got, the end date, and when it was used.
-  B.ACT['bill-promo-who'] = async function (el) {
-    var box = el.parentNode && el.parentNode.parentNode ? el.parentNode.parentNode.querySelector('.who-list') : null;
-    if (!box) return;
-    if (box.getAttribute('data-open') === 'true') {
-      box.setAttribute('data-open', 'false'); box.innerHTML = ''; el.textContent = t('bl_adm_who'); return;
-    }
-    el.disabled = true;
-    try {
-      var r = await B.api('/admin/promos/usage', 'POST', { id: el.dataset.id });
-      var items = (r && r.items) || [];
-      box.innerHTML = items.length ? items.map(function (u) {
-        var key = u.plan_until ? 'bl_adm_who_row' : 'bl_adm_who_row_good';
-        var line = fill(fill(fill(fill(t(key), 'shop', u.shop_name || '-'), 'plan', adminPlanNames[u.plan] || u.plan || '-'), 'date', u.plan_until ? dayText(u.plan_until) : ''), 'when', dayText(u.redeemed_at));
-        return '<div class="small mt">' + esc(line) + '</div>';
-      }).join('') : '<p class="small muted mt">' + esc(t('bl_adm_who_none')) + '</p>';
-      box.setAttribute('data-open', 'true');
-      el.textContent = t('bl_adm_who_hide');
-    } catch (e) {
-      box.innerHTML = '<p class="small mt">' + esc(errText(e)) + '</p>';
-    } finally {
-      el.disabled = false;
-    }
-  };
-
-  B.ACT['bill-promo-make'] = async function () {
-    function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
-    var dur = val('blNewDur');
-    var exp = val('blNewExp');
-    var body = {
-      code: val('blNewCode').replace(/\s+/g, '').toUpperCase(),
-      plan: val('blNewPlan'),
-      duration_days: dur === 'forever' ? null : Number(dur),
-      max_uses: Number(val('blNewMax')),
-      expires_at: exp ? new Date(exp + 'T23:59:59+05:30').toISOString() : null
-    };
-    try {
-      var r = await B.api('/admin/promos', 'POST', body);
-      B.toast(fill(t('bl_adm_made'), 'code', (r && r.code) || body.code));
-      await drawAdmin();
-    } catch (e) { B.toast(errText(e)); }
-  };
-
-  B.ACT['bill-promo-toggle'] = async function (el) {
-    try {
-      await B.api('/admin/promos/active', 'POST', { id: el.dataset.id, active: el.dataset.active !== 'true' });
-      await drawAdmin();
-    } catch (e) { B.toast(errText(e)); }
-  };
-
-  // Try again on the Plan page and the promo screen: redraw the screen. Never signs anyone out.
-  B.ACT['plan-retry'] = function () { B.render(); };
-
-  // Hook: app.js calls BGV2.after(page, view, subpath) after each screen is drawn.
-  var before = B.after;
-  B.after = function (page, v, sub) {
-    if (before) before(page, v, sub);
-    // #/plans is the sidebar and More entry to the same Plan page (see app.js).
-    if (page === 'plans' && v) { planExtras(v); return; }
-    if (page !== 'settings' || !v || !sub || sub[0] !== 'plan') return;
-    if (sub[1] === 'promos') { adminScreen(v); return; }
-    if (!sub[1]) planExtras(v);
-  };
-})();
-
-</script><script>
 /* BizGrow v2: real sign-in and shop data through Supabase (stage 1).
    Runs when config.js has a project address and key, and the page is not opened with ?demo=1.
    Otherwise this file does nothing and the demo stand-in (mock-api.js) runs as before.
@@ -5618,42 +4922,6 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     function need(ok, msg) { if (!ok) throw new Error(msg); }
     function ownerOnly() { need(owner, 'Only the owner can do this.'); }
     function moneyOnly() { need(money, 'Your role cannot see this. Ask the owner.'); }
-
-    // Plans (patch-14): the shop's plan and usage, the three plans, and a manual upgrade request for the BizGrow team.
-    if (path === '/plan' && method === 'GET') return reply(200, await rpc('get_my_plan', { p_shop: shopId }));
-    if (path === '/plans' && method === 'GET') return reply(200, { items: await rpc('get_plans', {}) });
-    if (path === '/plan/request' && method === 'POST') {
-      ownerOnly();
-      return reply(200, await rpc('request_plan_upgrade', { p_shop: shopId, p_plan: txt(b.plan) }));
-    }
-
-    // Promo codes (patch-15): an owner uses a code for the shop. Only the platform owner makes or switches codes off.
-    if (path === '/promo/redeem' && method === 'POST') {
-      var pr = body || {};
-      return reply(200, await rpc('redeem_promo_code', { p_shop: shopId, p_code: txt(pr.code) }));
-    }
-    if (path === '/admin/me' && method === 'GET') {
-      return reply(200, { admin: (await rpc('is_platform_admin', {})) === true });
-    }
-    if (path === '/admin/promos' && method === 'GET') {
-      return reply(200, { items: (await rpc('admin_list_promos', {})) || [] });
-    }
-    if (path === '/admin/promos' && method === 'POST') {
-      var pm = body || {};
-      return reply(200, await rpc('admin_create_promo', {
-        p_code: txt(pm.code), p_plan: txt(pm.plan),
-        p_duration_days: pm.duration_days == null ? null : Number(pm.duration_days),
-        p_max_uses: Number(pm.max_uses), p_expires_at: pm.expires_at || null
-      }));
-    }
-    if (path === '/admin/promos/usage' && method === 'POST') {
-      var pu = body || {};
-      return reply(200, { items: (await rpc('admin_promo_usage', { p_id: txt(pu.id) })) || [] });
-    }
-    if (path === '/admin/promos/active' && method === 'POST') {
-      var pa = body || {};
-      return reply(200, await rpc('admin_set_promo_active', { p_id: txt(pa.id), p_active: pa.active === true }));
-    }
 
     // Online store (patch-06): owner turns it on or off; owner, manager and cashier see and move orders.
     if (path === '/store' && method === 'PUT') {
@@ -6207,14 +5475,6 @@ document.addEventListener('DOMContentLoaded',()=>{if(window.BGV2&&BGV2.publicSto
     if (url.indexOf('/api/') !== 0) return baseFetch(input, init);
     var pathOnly = url.split('?')[0];
     if (WORKER_ROUTES.indexOf(pathOnly) >= 0) return baseFetch(input, init);
-    // Online payment (billing) goes to the Worker, which needs the signed-in user's token to check the owner.
-    if (pathOnly.indexOf('/api/billing/') === 0) {
-      return session().then(function (s) {
-        var h = new Headers((init && init.headers) || {});
-        if (s && s.access_token) h.set('authorization', 'Bearer ' + s.access_token);
-        return baseFetch(url, Object.assign({}, init || {}, { headers: h }));
-      }, function () { return baseFetch(url, init); });
-    }
     var u = new URL(url, location.origin);
     var path = u.pathname.slice(4);
     var method = ((init && init.method) || 'GET').toUpperCase();

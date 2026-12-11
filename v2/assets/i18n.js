@@ -32,7 +32,7 @@ window.I18N_TX={"hi": {"No internet connection. Please check and try again.": "à
   "terms_draft": "DRAFT for review. Not final. Not yet published.",
   "terms_back": "Back to BizGrow",
   "terms_s1_h": "Free to use",
-  "terms_s1_p": "BizGrow is free to use. Billing, stock, udhar and daily reports are free. Online payments at checkout and order tracking are locked extras. They are not part of the free core.",
+  "terms_s1_p": "BizGrow is free to use. Billing, stock, udhar and daily reports are free.",
   "terms_s2_h": "Your shop's data",
   "terms_s2_p": "The data you enter belongs to your shop: items, bills, customers, udhar, expenses and notes. You can download all of it, correct it, or delete it at any time.",
   "terms_s3_h": "Where data is stored",

@@ -70,10 +70,7 @@
 
   /* ---------- 1. Owner: the Store page ---------- */
   B.on('store', function (v) {
-    B.planNow().then(function (p) {
-      if (B.planLocked(p, 'online_store')) v.innerHTML = B.head(B.t('store'), B.t('st_sub')) + B.lockCard('online_store');
-      else renderStore(v);
-    }).catch(function () { renderStore(v); });
+    renderStore(v);
   });
 
   function renderStore(v) {

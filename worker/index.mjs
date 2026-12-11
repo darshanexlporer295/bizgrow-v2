@@ -13,9 +13,6 @@
 // If the newer ones are missing, the route refuses with 503 until supabase/run-all-pending.sql is run.
 // With no connection address the route refuses too, because the limit could not apply.
 // The server key is never sent to the browser, never logged, and never echoed in a reply.
-//   GET  /api/billing/config, POST /api/billing/create-order, /verify, /webhook (worker/billing.mjs; payments).
-
-import { handleBilling, signedInUser } from './billing.mjs';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const NO_STORE = { 'content-type': 'application/json', 'cache-control': 'no-store' };
@@ -263,10 +260,6 @@ export default {
     if (url.pathname === '/api/public/track') {
       if (request.method !== 'POST') return json(405, { ok: false, error: 'Use POST' });
       return trackOrder(request, env);
-    }
-    if (url.pathname.indexOf('/api/billing/') === 0) {
-      const billed = await handleBilling(request, env, url.pathname);
-      if (billed) return billed;
     }
     if (url.pathname.indexOf('/api/') === 0) return json(404, { error: 'Not found' });
     return serveStatic(request, env, url);
