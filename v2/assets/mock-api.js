@@ -130,15 +130,9 @@
 
   function me(st) { return st.users.find(function (u) { return u.id === st.session.uid && !u.deleted_at; }); }
   function appRole(u) { return u.v2role === 'owner' ? 'owner' : (u.v2role === 'manager' ? 'manager' : (u.v2role === 'accountant' ? 'manager' : 'staff')); }
-  var PERM = {
-    owner: ['orders', 'sale', 'sale.edit', 'sale.delete', 'discount', 'backdate', 'product', 'customer', 'payment', 'expense', 'task', 'supplier', 'team', 'settings', 'view_money', 'audit', 'audit.undo', 'summary', 'export', 'erase', 'stock_override'],
-    manager: ['orders', 'sale', 'sale.edit', 'sale.delete', 'discount', 'backdate', 'product', 'customer', 'payment', 'expense', 'task', 'supplier', 'view_money', 'audit', 'audit.undo', 'summary'],
-    cashier: ['orders', 'sale', 'customer', 'payment', 'discount'],
-    'stock-keeper': ['product', 'supplier'],
-    accountant: ['view_money', 'audit', 'summary']
-  };
-  function can(u, p) { return (PERM[u.v2role] || []).indexOf(p) >= 0; }
-  function need(st, p, msg) { var u = me(st); if (!u) throw E('Please log in again.', 401); if (!can(u, p)) throw E(msg || 'Your role does not allow this. Ask the owner.', 403); return u; }
+  // Permissions are parked (see parked/permissions/README.md). Everyone has full access for now.
+  function can(u, p) { return true; }
+  function need(st, p, msg) { var u = me(st); if (!u) throw E('Please log in again.', 401); return u; }
 
   // Plans (patch-14): the same limits as the plans table in the database. Change both together.
   var PLANS = [
@@ -235,7 +229,6 @@
     Object.keys(need).forEach(function (pid) {
       var p = st.products.find(function (x) { return x.id === +pid; });
       if (p.stock - need[pid] < 0 && !override) throw E('Only ' + p.stock + ' ' + p.unit + ' of ' + p.name + ' left. The owner can allow more.');
-      if (p.stock - need[pid] < 0 && override && u.v2role !== 'owner') throw E('Only the owner can allow stock below zero', 403);
     });
     return { lines: out, stockNeed: need };
   }
@@ -270,7 +263,6 @@
     if (!isFinite(disc) || disc < 0) throw E('Discount must be 0 or more');
     if (disc > sub) throw E('Discount cannot be more than the bill (' + Math.round(sub) + ')');
     if (disc > 0 && !can(u, 'discount')) throw E('Your role cannot give discounts', 403);
-    if (disc > 0 && u.v2role === 'cashier' && disc > st.shop.staff_discount_limit) throw E('Discount above ₹' + st.shop.staff_discount_limit + ' needs the owner. Ask the owner.', 403);
     var method = b.method || 'cash';
     if (['cash', 'upi', 'udhar'].indexOf(method) < 0) throw E('Pick cash, UPI or udhar');
     var cust = null;
@@ -522,7 +514,6 @@
       if (ns === was) return { ok: true, status: ns, from: was, changed: false };
       var stepOk = (was === 'new' && ns === 'accepted') || (was === 'accepted' && ns === 'packed') ||
         (was === 'packed' && ns === 'delivered') || (['new', 'accepted', 'packed'].indexOf(was) >= 0 && ns === 'cancelled');
-      if (!stepOk && ou.v2role !== 'owner') throw E('Only the owner can reopen an order or skip a step', 403);
       if (ns === 'cancelled') putBackOrderStock(st, so);
       else if (was === 'cancelled') takeOrderStock(st, so);
       so.status = ns; so.updated_at = nowIso();
@@ -532,7 +523,6 @@
     // Owner only: cancel every order still marked new (junk), one audit line each.
     if (k === 'orders' && parts[1] === 'cancel-new' && method === 'POST') {
       var cnU = need(st, 'orders', 'Only the owner can cancel orders in bulk');
-      if (cnU.v2role !== 'owner') throw E('Only the owner can cancel orders in bulk', 403);
       var junk = st.orders.filter(function (o) { return o.status === 'new'; });
       junk.forEach(function (o) {
         putBackOrderStock(st, o);
@@ -562,7 +552,7 @@
       var before = { name: pr.name, price: pr.price, cost: pr.cost, reorder: pr.reorder, stock: pr.stock };
       var nn = text(b.name, 'Item name', 60), npr = posNum(b.price, 'Price'), ncost = num(b.cost); if (!isFinite(ncost) || ncost < 0) throw E('Cost must be 0 or more');
       var nstock = num(b.stock); if (!isFinite(nstock)) throw E('Stock must be a number');
-      if (nstock < 0 && !(b.stock_override && cu.v2role === 'owner')) throw E('Stock cannot go below zero. The owner can allow it.');
+      if (nstock < 0 && !b.stock_override) throw E('Stock cannot go below zero. The owner can allow it.');
       var nrl = num(b.reorder); if (!isFinite(nrl) || nrl < 0) throw E('Reorder level must be 0 or more');
       pr.name = nn; pr.price = npr; pr.cost = ncost; pr.reorder = nrl; pr.stock = nstock; pr.unit = b.unit || pr.unit; pr.category = b.category || pr.category;
       audit(st, cu, 'edit', 'product', id, 'Item ' + nn, before, { name: nn, price: npr, cost: ncost, reorder: nrl, stock: nstock }); save(st); return { ok: true };
@@ -577,7 +567,6 @@
       var ch = num(b.change); if (!isFinite(ch) || ch === 0) throw E('Enter how many to add or take out (not zero)');
       var ns = pa.stock + ch;
       if (ns < 0 && !b.override) throw E('Stock cannot go below zero. Only ' + pa.stock + ' ' + pa.unit + ' left. The owner can allow it.');
-      if (ns < 0 && cu.v2role !== 'owner') throw E('Only the owner can allow stock below zero', 403);
       var oldS = pa.stock; pa.stock = ns;
       audit(st, cu, 'edit', 'product', id, 'Stock ' + pa.name + ' ' + (ch > 0 ? '+' : '') + ch, { stock: oldS }, { stock: ns });
       save(st); return { ok: true };

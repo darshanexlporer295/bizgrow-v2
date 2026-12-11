@@ -50,7 +50,8 @@ const LOGOD=LOGO.replace('fill="#fff"','fill="#0A192F"').replace('stroke="#0A192
 const CATS=[['kirana','Kirana / grocery'],['cafe','Café / tea stall'],['salon','Salon / parlour'],['bakery','Bakery / sweets'],['pharmacy','Pharmacy'],['hardware','Hardware / other retail'],['creator','Creator / social media manager']];
 const EXPCATS=['Milk & Dairy','Stock purchase','Shop rent','Staff wages','Electricity','Transport','Repairs','Packaging','Other'];
 const EXPCATS_CREATOR=[['Tools & software','c_exp_tools'],['Gear & equipment','c_exp_gear'],['Ads & promotion','c_exp_ads'],['Internet & phone','c_exp_internet'],['Travel','c_exp_travel'],['Freelancers & editors','c_exp_freelance'],['Other','c_exp_other']];
-const isOwner=()=>S.me&&S.me.role==='owner';
+// Permissions are parked (see parked/permissions/README.md): every signed-in user has full access for now.
+const isOwner=()=>!!S.me;
 const NAV=()=>[['home','home'],['sell','sell'],['bills','bills'],['khata','khata'],['stock','stock'],['expenses','expenses'],['reports','reports'],['suppliers','suppliers'],['tasks','tasks'],['store','store'],...(isOwner()?[['plans','plans'],['team','team'],['privacy','privacy'],['settings','settings']]:[])];
 const TABS=[['home','home'],['sell','sell'],['khata','khata'],['stock','stock'],['more','more']];
 
@@ -739,7 +740,6 @@ async function pPlan(v){
     [t('s3_row_store'),yn(p.features.online_store)],
     [t('s3_row_sup'),yn(p.features.suppliers)],
     [t('s3_row_rem'),yn(p.features.udhar_reminders)],
-    [t('s3_row_voice'),yn(p.features.voice)],
     [t('s3_row_reports'),yn(p.features.full_reports)]
   ];
   const planCard=p=>{const isNow=p.code===cur.code;

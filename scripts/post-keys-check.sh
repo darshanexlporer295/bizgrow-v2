@@ -70,15 +70,7 @@ else
   bad "order tracking answers (got $CODE)"
 fi
 
-# 5. Voice (optional): reports whether the speech key is set.
-get "$BASE/api/voice/config"
-if [ "$CODE" = "200" ] && printf '%s' "$BODY" | grep -q '"enabled":true'; then
-  ok "voice is on (SARVAM_API_KEY is set)"
-elif [ "$CODE" = "200" ]; then
-  info "voice is off: SARVAM_API_KEY is not set yet, so the phone's own listening is used (optional)"
-else
-  bad "voice config answers (got $CODE)"
-fi
+# 5. Voice check removed (voice is parked, see parked/voice/README.md).
 
 echo
 if [ "$fails" -eq 0 ]; then

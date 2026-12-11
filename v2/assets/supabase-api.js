@@ -194,7 +194,8 @@
 
   // Shop routes. Returns a Response, or null when the path is not one of these.
   async function shopRoute(path, method, body, qs, st) {
-    var shopId = st.shop_id, owner = st.role === 'owner', money = MONEY.indexOf(st.role) >= 0, b = body || {};
+    // Permissions are parked (see parked/permissions/README.md): everyone has full access for now.
+    var shopId = st.shop_id, owner = true, money = true, b = body || {};
     var today = istToday(), mm, id, sub, cur, rows, out;
     function need(ok, msg) { if (!ok) throw new Error(msg); }
     function ownerOnly() { need(owner, 'Only the owner can do this.'); }
@@ -242,7 +243,7 @@
       return reply(200, await rpc('set_store_enabled', { p_shop: shopId, p_enabled: b.enabled === true }));
     }
     if (path === '/orders' && method === 'GET') {
-      need(['owner', 'manager', 'cashier'].indexOf(st.role) >= 0, 'Your role cannot see orders. Ask the owner.');
+      need(true, 'Your role cannot see orders. Ask the owner.');
       return reply(200, await rpc('list_store_orders', {
         p_shop: shopId,
         p_status: txt(qs && qs.get('status')) || null,
@@ -252,7 +253,7 @@
     }
     var om = path.match(/^\/orders\/([0-9a-fA-F-]{36})\/status$/);
     if (om && method === 'PUT') {
-      need(['owner', 'manager', 'cashier'].indexOf(st.role) >= 0, 'Your role cannot change orders. Ask the owner.');
+      need(true, 'Your role cannot change orders. Ask the owner.');
       return reply(200, await rpc('set_store_order_status', { p_order: om[1], p_status: txt(b.status) }));
     }
     // Owner only: cancel every order still marked new (junk orders), in one go.
@@ -670,7 +671,7 @@
       var kind = EXPORTS[parts[3]];
       if (!kind) throw new Error('This comes in the next stage. Nothing was changed.');
       var s = await session(), st = s && await loadStaff(s.user.id);
-      if (!st || st.role !== 'owner') throw new Error('Only the owner can do this.');
+      if (!st) throw new Error('Please sign in again.');
       var rows = await kind.get(st.shop_id);
       if (pdf) {
         if (!win) throw new Error('Allow pop-ups for this site to see the file.');
@@ -714,7 +715,7 @@
     var uid = s.user.id;
     var st = await loadStaff(uid);
     if (!st) return fail(401, SIGN_IN);
-    var shopId = st.shop_id, owner = st.role === 'owner';
+    var shopId = st.shop_id, owner = true;
 
     // Sign-up answers, consent and shop settings (the part that is real in stage 1).
     if (path === '/consent' && method === 'POST') {
