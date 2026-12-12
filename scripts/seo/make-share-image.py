@@ -38,7 +38,7 @@ draw.text((340, 150), "BizGrow", font=title_font, fill=WHITE)
 draw.text((340, 290), "Billing, udhar khata and stock", font=sub_font, fill=SOFT)
 draw.text((340, 346), "for small shops. Hindi and English.", font=sub_font, fill=SOFT)
 
-draw.text((80, 548), "Free plan to start. No ads. Your data stays yours.", font=line_font, fill=WHITE)
+draw.text((80, 548), "No ads. Your data stays yours.", font=line_font, fill=WHITE)
 
 img.save(OUT, "PNG", optimize=True)
 print("wrote", OUT, img.size)

@@ -35,7 +35,7 @@
     var st = {
       seq: 100,
       session: { uid: null },
-      shop: { id: 1, name: 'Sharma General Store (example)', phone: '9800000000', address: 'Example Road, Pune', gstin: '', upi_id: 'sharma@upi', category: 'kirana', lang: 'en', store_enabled: false, store_slug: '', onboarded: true, assistant_name: 'Chotu', staff_discount_limit: 50, plan: 'all' },
+      shop: { id: 1, name: 'Sharma General Store (example)', phone: '9800000000', address: 'Example Road, Pune', gstin: '', upi_id: 'sharma@upi', category: 'kirana', lang: 'en', store_enabled: false, store_slug: '', onboarded: true, staff_discount_limit: 50 },
       users: [
         { id: 1, name: 'Demo Owner', email: 'owner@example.com', v2role: 'owner', status: 'active' },
         { id: 2, name: 'Sunita (cashier)', email: 'sunita@example.com', v2role: 'cashier', status: 'active' },
@@ -130,41 +130,10 @@
 
   function me(st) { return st.users.find(function (u) { return u.id === st.session.uid && !u.deleted_at; }); }
   function appRole(u) { return u.v2role === 'owner' ? 'owner' : (u.v2role === 'manager' ? 'manager' : (u.v2role === 'accountant' ? 'manager' : 'staff')); }
-  var PERM = {
-    owner: ['orders', 'sale', 'sale.edit', 'sale.delete', 'discount', 'backdate', 'product', 'customer', 'payment', 'expense', 'task', 'supplier', 'team', 'settings', 'view_money', 'audit', 'audit.undo', 'summary', 'export', 'erase', 'stock_override'],
-    manager: ['orders', 'sale', 'sale.edit', 'sale.delete', 'discount', 'backdate', 'product', 'customer', 'payment', 'expense', 'task', 'supplier', 'view_money', 'audit', 'audit.undo', 'summary'],
-    cashier: ['orders', 'sale', 'customer', 'payment', 'discount'],
-    'stock-keeper': ['product', 'supplier'],
-    accountant: ['view_money', 'audit', 'summary']
-  };
-  function can(u, p) { return (PERM[u.v2role] || []).indexOf(p) >= 0; }
-  function need(st, p, msg) { var u = me(st); if (!u) throw E('Please log in again.', 401); if (!can(u, p)) throw E(msg || 'Your role does not allow this. Ask the owner.', 403); return u; }
+  // Permissions are parked (see parked/permissions/README.md). Everyone has full access for now.
+  function can(u, p) { return true; }
+  function need(st, p, msg) { var u = me(st); if (!u) throw E('Please log in again.', 401); return u; }
 
-  // Plans (patch-14): the same limits as the plans table in the database. Change both together.
-  var PLANS = [
-    { code: 'free', name: 'Free', sort_order: 1, bills_per_month: 30, max_items: 50, max_people: 2, features: { online_store: false, suppliers: false, udhar_reminders: false, voice: false, full_reports: false } },
-    { code: 'growth', name: 'Growth', sort_order: 2, bills_per_month: 300, max_items: 500, max_people: 5, features: { online_store: true, suppliers: true, udhar_reminders: true, voice: false, full_reports: true } },
-    { code: 'all', name: 'All Features', sort_order: 3, bills_per_month: null, max_items: null, max_people: null, features: { online_store: true, suppliers: true, udhar_reminders: true, voice: true, full_reports: true } }
-  ];
-  // A demo shop saved before plans existed counts as an existing shop, so it gets All Features.
-  function planOf(st) { var code = st.shop.plan || 'all'; return PLANS.filter(function (p) { return p.code === code; })[0] || PLANS[2]; }
-  function planCap(st, field, count, msg) { var p = planOf(st); if (p[field] != null && count >= p[field]) throw E(msg(p), 403); }
-  function planFeature(st, f, msg) { if (!planOf(st).features[f]) throw E(msg(planOf(st)), 403); }
-  var DEMO_PROMOS = [];
-  function planView(st) {
-    var bills = liveSales(st).filter(function (s) { return s.date.slice(0, 7) === todayS().slice(0, 7); }).length;
-    var out = Object.assign({}, planOf(st), { usage: { bills: bills, items: st.products.filter(function (x) { return !x.deleted_at; }).length, people: st.users.filter(function (u) { return !u.deleted_at; }).length } });
-    out.requested = st.shop.plan_request ? { to_plan: st.shop.plan_request.to_plan, at: st.shop.plan_request.at } : null;
-    // Demo: a code with an end date shows how many days are left (the database does this for real shops).
-    if (st.shop.plan_until && new Date(st.shop.plan_until) > new Date()) {
-      var left = Math.max(0, Math.ceil((new Date(st.shop.plan_until) - new Date()) / 86400000));
-      out.plan_until = st.shop.plan_until;
-      out.days_left = left;
-      out.plan_until_text = new Date(st.shop.plan_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-      out.back_to = 'free'; out.back_to_name = 'Free';
-    }
-    return out;
-  }
 
   function audit(st, u, action, entity, entityId, label, before, after) {
     st.audit.unshift({ id: nid(st), at: nowIso(), by: u.name, role: u.v2role, action: action, entity: entity, entity_id: entityId, label: label, before: before || null, after: after || null, undone: false });
@@ -235,7 +204,6 @@
     Object.keys(need).forEach(function (pid) {
       var p = st.products.find(function (x) { return x.id === +pid; });
       if (p.stock - need[pid] < 0 && !override) throw E('Only ' + p.stock + ' ' + p.unit + ' of ' + p.name + ' left. The owner can allow more.');
-      if (p.stock - need[pid] < 0 && override && u.v2role !== 'owner') throw E('Only the owner can allow stock below zero', 403);
     });
     return { lines: out, stockNeed: need };
   }
@@ -270,7 +238,6 @@
     if (!isFinite(disc) || disc < 0) throw E('Discount must be 0 or more');
     if (disc > sub) throw E('Discount cannot be more than the bill (' + Math.round(sub) + ')');
     if (disc > 0 && !can(u, 'discount')) throw E('Your role cannot give discounts', 403);
-    if (disc > 0 && u.v2role === 'cashier' && disc > st.shop.staff_discount_limit) throw E('Discount above ₹' + st.shop.staff_discount_limit + ' needs the owner. Ask the owner.', 403);
     var method = b.method || 'cash';
     if (['cash', 'upi', 'udhar'].indexOf(method) < 0) throw E('Pick cash, UPI or udhar');
     var cust = null;
@@ -285,7 +252,6 @@
       if (b.date < date) { if (!can(u, 'backdate')) throw E('Only the owner or manager can back-date a bill', 403); date = b.date; }
     }
     var total = Math.round((sub - disc) * 100) / 100;
-    planCap(st, 'bills_per_month', liveSales(st).filter(function (s) { return s.date.slice(0, 7) === date.slice(0, 7); }).length, function (p) { return 'The ' + p.bills_per_month + ' bills for this month are used up on the ' + p.name + ' plan. Ask BizGrow about the next plan.'; });
     var paid = method === 'udhar' ? Math.min(total, Math.max(0, num(b.paid) || 0)) : total;
     var dueS = method === 'udhar' ? addDays(date, 30) : null;
     if (method === 'udhar' && cust.advance > 0 && paid < total) { var use = Math.min(cust.advance, total - paid); paid += use; cust.advance -= use; }
@@ -426,57 +392,6 @@
       return { ok: true, consent: st.consents[st.consents.length - 1] };
     }
     if (path === '/language' && method === 'PUT') { st.shop.lang = b.lang || 'en'; save(st); return { ok: true }; }
-    // Plans (patch-14): the shop's plan and usage, the three plans, and a manual request for the BizGrow team.
-    if (path === '/plan' && method === 'GET') return planView(st);
-    if (path === '/plans' && method === 'GET') return { items: PLANS };
-    if (path === '/plan/request' && method === 'POST') {
-      need(st, 'settings', 'Only the owner can ask for a plan change.');
-      var want = String(b.plan || '').trim().toLowerCase();
-      if (!PLANS.some(function (p) { return p.code === want; })) throw E('Pick a plan');
-      if (want === planOf(st).code) throw E('That is already your plan');
-      st.shop.plan_request = { to_plan: want, at: nowIso() }; save(st);
-      return { ok: true, to_plan: want };
-    }
-    // Promo codes and online payment (patch-15). Demo only: nothing is charged and codes live in this browser's memory.
-    if (path === '/promo/redeem' && method === 'POST') {
-      need(st, 'settings', 'Only the owner can use a promo code.');
-      var dc = String(b.code || '').replace(/\s+/g, '').toUpperCase();
-      var dp = DEMO_PROMOS.filter(function (x) { return x.code === dc; })[0];
-      if (!dp || !dp.active) return { ok: false, message: 'That code is not valid or has ended.' };
-      if (dp.used_count >= dp.max_uses) return { ok: false, message: 'This code has been used up.' };
-      dp.used_count += 1;
-      var dUntil = dp.duration_days ? new Date(Date.now() + dp.duration_days * 86400000).toISOString() : null;
-      st.shop.plan = dp.plan; st.shop.plan_until = dUntil; save(st);
-      dp.redemptions = dp.redemptions || [];
-      dp.redemptions.unshift({ shop_name: st.shop.name || 'Demo shop', plan: dp.plan, plan_until: dUntil, redeemed_at: nowIso() });
-      var dpl = PLANS.filter(function (p) { return p.code === dp.plan; })[0] || { name: dp.plan };
-      return { ok: true, plan: dp.plan, plan_name: dpl.name, plan_until: dUntil };
-    }
-    if (path === '/billing/config' && method === 'GET') return { enabled: false, message: 'Online payment coming soon.' };
-    if (path === '/billing/create-order' && method === 'POST') throw E('Online payment coming soon. You can still pay by the manual way or use a promo code.', 503);
-    // Demo: the platform owner's screens show only when the demo address has &admin=1, so public demo visitors never see them.
-    if (path === '/admin/me' && method === 'GET') return { admin: /[?&]admin=1(&|$)/.test(location.search) };
-    if (path === '/admin/promos' && method === 'GET') return { items: DEMO_PROMOS.slice() };
-    if (path === '/admin/promos' && method === 'POST') {
-      var nc = String(b.code || '').trim().toUpperCase();
-      if (!/^[A-Z0-9][A-Z0-9-]{3,29}$/.test(nc)) throw E('The code must be 4 to 30 letters or numbers (a dash is allowed inside).');
-      if (DEMO_PROMOS.some(function (x) { return x.code === nc; })) throw E('That code already exists. Pick another.');
-      var mu = parseInt(b.max_uses, 10);
-      if (!(mu >= 1 && mu <= 10000)) throw E('Pick how many shops can use it');
-      var made = { id: 'demo-' + (DEMO_PROMOS.length + 1), code: nc, plan: b.plan || 'growth', duration_days: b.duration_days == null ? null : Number(b.duration_days), max_uses: mu, used_count: 0, expires_at: b.expires_at || null, active: true };
-      DEMO_PROMOS.push(made);
-      return { id: made.id, ok: true, code: nc };
-    }
-    if (path === '/admin/promos/usage' && method === 'POST') {
-      var du = DEMO_PROMOS.filter(function (x) { return x.id === b.id; })[0];
-      return { items: du ? (du.redemptions || []).slice() : [] };
-    }
-    if (path === '/admin/promos/active' && method === 'POST') {
-      var pz = DEMO_PROMOS.filter(function (x) { return x.id === b.id; })[0];
-      if (!pz) throw E('That code was not found.');
-      pz.active = b.active === true;
-      return { ok: true };
-    }
     if (path === '/onboarding' && method === 'PUT') return { ok: true };
     if (path === '/business-type' && method === 'PUT') {
       need(st, 'settings', 'Only the owner can change shop details');
@@ -493,7 +408,6 @@
     // Online store on or off. The link name is made once and kept (the real server does the same).
     if (path === '/store' && method === 'PUT') {
       need(st, 'settings', 'Only the owner can turn the online store on or off');
-      if (b.enabled === true) planFeature(st, 'online_store', function (p) { return 'The online store is not on your plan. Ask BizGrow about upgrading.'; });
       st.shop.store_enabled = b.enabled === true;
       if (!st.shop.store_slug) st.shop.store_slug = slugOf(st.shop.name);
       save(st); return { ok: true, store_enabled: st.shop.store_enabled, store_slug: st.shop.store_slug };
@@ -522,7 +436,6 @@
       if (ns === was) return { ok: true, status: ns, from: was, changed: false };
       var stepOk = (was === 'new' && ns === 'accepted') || (was === 'accepted' && ns === 'packed') ||
         (was === 'packed' && ns === 'delivered') || (['new', 'accepted', 'packed'].indexOf(was) >= 0 && ns === 'cancelled');
-      if (!stepOk && ou.v2role !== 'owner') throw E('Only the owner can reopen an order or skip a step', 403);
       if (ns === 'cancelled') putBackOrderStock(st, so);
       else if (was === 'cancelled') takeOrderStock(st, so);
       so.status = ns; so.updated_at = nowIso();
@@ -532,7 +445,6 @@
     // Owner only: cancel every order still marked new (junk), one audit line each.
     if (k === 'orders' && parts[1] === 'cancel-new' && method === 'POST') {
       var cnU = need(st, 'orders', 'Only the owner can cancel orders in bulk');
-      if (cnU.v2role !== 'owner') throw E('Only the owner can cancel orders in bulk', 403);
       var junk = st.orders.filter(function (o) { return o.status === 'new'; });
       junk.forEach(function (o) {
         putBackOrderStock(st, o);
@@ -552,7 +464,6 @@
       var ps = num(b.stock || 0); if (!isFinite(ps)) throw E('Stock must be a number');
       if (ps < 0) throw E('Stock cannot be negative');
       var rl = num(b.reorder || 0); if (!isFinite(rl) || rl < 0) throw E('Reorder level must be 0 or more');
-      planCap(st, 'max_items', st.products.filter(function (x) { return !x.deleted_at; }).length, function (p) { return 'Your ' + p.name + ' plan allows ' + p.max_items + ' items. Remove some items or ask BizGrow about the next plan.'; });
       var np = { id: nid(st), name: pn, sku: b.sku || '', category: b.category || 'General', unit: b.unit || 'pc', price: pp, cost: pc, stock: ps, reorder: rl, deleted_at: null };
       st.products.push(np); audit(st, cu, 'create', 'product', np.id, 'Item ' + pn, null, { deleted_at: null }); save(st); return { id: np.id };
     }
@@ -562,7 +473,7 @@
       var before = { name: pr.name, price: pr.price, cost: pr.cost, reorder: pr.reorder, stock: pr.stock };
       var nn = text(b.name, 'Item name', 60), npr = posNum(b.price, 'Price'), ncost = num(b.cost); if (!isFinite(ncost) || ncost < 0) throw E('Cost must be 0 or more');
       var nstock = num(b.stock); if (!isFinite(nstock)) throw E('Stock must be a number');
-      if (nstock < 0 && !(b.stock_override && cu.v2role === 'owner')) throw E('Stock cannot go below zero. The owner can allow it.');
+      if (nstock < 0 && !b.stock_override) throw E('Stock cannot go below zero. The owner can allow it.');
       var nrl = num(b.reorder); if (!isFinite(nrl) || nrl < 0) throw E('Reorder level must be 0 or more');
       pr.name = nn; pr.price = npr; pr.cost = ncost; pr.reorder = nrl; pr.stock = nstock; pr.unit = b.unit || pr.unit; pr.category = b.category || pr.category;
       audit(st, cu, 'edit', 'product', id, 'Item ' + nn, before, { name: nn, price: npr, cost: ncost, reorder: nrl, stock: nstock }); save(st); return { ok: true };
@@ -577,7 +488,6 @@
       var ch = num(b.change); if (!isFinite(ch) || ch === 0) throw E('Enter how many to add or take out (not zero)');
       var ns = pa.stock + ch;
       if (ns < 0 && !b.override) throw E('Stock cannot go below zero. Only ' + pa.stock + ' ' + pa.unit + ' left. The owner can allow it.');
-      if (ns < 0 && cu.v2role !== 'owner') throw E('Only the owner can allow stock below zero', 403);
       var oldS = pa.stock; pa.stock = ns;
       audit(st, cu, 'edit', 'product', id, 'Stock ' + pa.name + ' ' + (ch > 0 ? '+' : '') + ch, { stock: oldS }, { stock: ns });
       save(st); return { ok: true };
@@ -709,7 +619,6 @@
     if (path === '/team' && method === 'GET') return { members: st.users.filter(function (u2) { return !u2.deleted_at; }).map(function (u2) { return { id: u2.id, name: u2.name, email: u2.email, role: appRole(u2), status: u2.status }; }) };
     if (path === '/team/invite' && method === 'POST') {
       need(st, 'team', 'Only the owner can invite staff');
-      planCap(st, 'max_people', st.users.filter(function (u) { return !u.deleted_at; }).length, function (p) { return 'Your ' + p.name + ' plan allows ' + p.max_people + ' people in the shop. Remove someone or ask BizGrow about the next plan.'; });
       var tn = text(b.name || b.email || 'New staff', 'Name', 60); var tok = 'demo-' + nid(st);
       st.users.push({ id: nid(st), name: tn, email: b.email || '', v2role: b.role === 'manager' ? 'manager' : 'cashier', status: 'invited', token: tok });
       save(st); return { token: tok };
@@ -721,7 +630,7 @@
     if (k === 'tasks' && id && method === 'PUT') { need(st, 'task', 'Only owner or manager can change tasks'); var tk = st.tasks.find(function (x) { return x.id === id; }); if (tk) tk.done = !!b.done; save(st); return { ok: true }; }
     if (k === 'tasks' && id && method === 'DELETE') { need(st, 'task', 'Only owner or manager can delete tasks'); st.tasks = st.tasks.filter(function (x) { return x.id !== id; }); save(st); return { ok: true }; }
     if (k === 'suppliers' && !parts[1] && method === 'GET') return st.suppliers.slice();
-    if (k === 'suppliers' && !parts[1] && method === 'POST') { need(st, 'supplier', 'Your role cannot add suppliers'); planFeature(st, 'suppliers', function (p) { return 'Suppliers are not on your ' + p.name + ' plan. Ask BizGrow about upgrading.'; }); st.suppliers.push({ id: nid(st), name: text(b.name, 'Supplier name'), phone: String(b.phone || ''), items: String(b.items || '').slice(0, 120), note: String(b.note || '').slice(0, 120) }); save(st); return { ok: true }; }
+    if (k === 'suppliers' && !parts[1] && method === 'POST') { need(st, 'supplier', 'Your role cannot add suppliers'); st.suppliers.push({ id: nid(st), name: text(b.name, 'Supplier name'), phone: String(b.phone || ''), items: String(b.items || '').slice(0, 120), note: String(b.note || '').slice(0, 120) }); save(st); return { ok: true }; }
     if (k === 'suppliers' && id && method === 'PUT') { need(st, 'supplier', 'Your role cannot change suppliers'); var sp = st.suppliers.find(function (x) { return x.id === id; }); if (sp) { sp.name = text(b.name, 'Supplier name'); sp.phone = String(b.phone || ''); sp.items = String(b.items || '').slice(0, 120); } save(st); return { ok: true }; }
     if (k === 'suppliers' && id && method === 'DELETE') { need(st, 'supplier', 'Your role cannot delete suppliers'); st.suppliers = st.suppliers.filter(function (x) { return x.id !== id; }); save(st); return { ok: true }; }
 
@@ -822,17 +731,12 @@
       if (b.confirm !== 'DELETE') throw E('Type DELETE to confirm');
       var fresh = seedEmpty(); fresh.session.uid = 1; save(fresh); return { ok: true };
     }
-    if (a === 'settings' && method === 'PUT') {
-      if (!can(cu, 'settings')) throw E('Only the owner can change settings', 403);
-      if (b.assistant_name != null) st.shop.assistant_name = text(b.assistant_name, 'Assistant name', 20);
-      save(st); return { ok: true, assistant_name: st.shop.assistant_name };
-    }
     throw E('Not available in the demo', 404);
   }
   var ROLES = ['owner', 'manager', 'cashier', 'stock-keeper', 'accountant'];
 
   var origFetch = window.fetch.bind(window);
-  window.BGV2_fetch = origFetch; // the real network call, for voice (which must not go to the demo stand-in)
+  window.BGV2_fetch = origFetch; // the real network call (the demo stand-in must not answer the Worker routes)
   window.fetch = async function (input, init) {
     var url = typeof input === 'string' ? input : ((input && input.url) || '');
     if (url.indexOf('/api') !== 0) return origFetch(input, init);

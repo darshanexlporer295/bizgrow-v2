@@ -69,11 +69,6 @@
     return (r && r.data && r.data.session) || null;
   }
 
-  // Voice calls use the original fetch, so they ask for the signed-in token here. Empty when nobody is signed in.
-  window.BGV2_token = function () {
-    return session().then(function (s) { return (s && s.access_token) || ''; }, function () { return ''; });
-  };
-
   // Remove the one-time sign-in code from the address bar after it has been used.
   function tidyUrl() {
     if (/[?&](code|error|error_description)=/.test(location.search)) {
@@ -194,47 +189,12 @@
 
   // Shop routes. Returns a Response, or null when the path is not one of these.
   async function shopRoute(path, method, body, qs, st) {
-    var shopId = st.shop_id, owner = st.role === 'owner', money = MONEY.indexOf(st.role) >= 0, b = body || {};
+    // Permissions are parked (see parked/permissions/README.md): everyone has full access for now.
+    var shopId = st.shop_id, owner = true, money = true, b = body || {};
     var today = istToday(), mm, id, sub, cur, rows, out;
     function need(ok, msg) { if (!ok) throw new Error(msg); }
     function ownerOnly() { need(owner, 'Only the owner can do this.'); }
     function moneyOnly() { need(money, 'Your role cannot see this. Ask the owner.'); }
-
-    // Plans (patch-14): the shop's plan and usage, the three plans, and a manual upgrade request for the BizGrow team.
-    if (path === '/plan' && method === 'GET') return reply(200, await rpc('get_my_plan', { p_shop: shopId }));
-    if (path === '/plans' && method === 'GET') return reply(200, { items: await rpc('get_plans', {}) });
-    if (path === '/plan/request' && method === 'POST') {
-      ownerOnly();
-      return reply(200, await rpc('request_plan_upgrade', { p_shop: shopId, p_plan: txt(b.plan) }));
-    }
-
-    // Promo codes (patch-15): an owner uses a code for the shop. Only the platform owner makes or switches codes off.
-    if (path === '/promo/redeem' && method === 'POST') {
-      var pr = body || {};
-      return reply(200, await rpc('redeem_promo_code', { p_shop: shopId, p_code: txt(pr.code) }));
-    }
-    if (path === '/admin/me' && method === 'GET') {
-      return reply(200, { admin: (await rpc('is_platform_admin', {})) === true });
-    }
-    if (path === '/admin/promos' && method === 'GET') {
-      return reply(200, { items: (await rpc('admin_list_promos', {})) || [] });
-    }
-    if (path === '/admin/promos' && method === 'POST') {
-      var pm = body || {};
-      return reply(200, await rpc('admin_create_promo', {
-        p_code: txt(pm.code), p_plan: txt(pm.plan),
-        p_duration_days: pm.duration_days == null ? null : Number(pm.duration_days),
-        p_max_uses: Number(pm.max_uses), p_expires_at: pm.expires_at || null
-      }));
-    }
-    if (path === '/admin/promos/usage' && method === 'POST') {
-      var pu = body || {};
-      return reply(200, { items: (await rpc('admin_promo_usage', { p_id: txt(pu.id) })) || [] });
-    }
-    if (path === '/admin/promos/active' && method === 'POST') {
-      var pa = body || {};
-      return reply(200, await rpc('admin_set_promo_active', { p_id: txt(pa.id), p_active: pa.active === true }));
-    }
 
     // Online store (patch-06): owner turns it on or off; owner, manager and cashier see and move orders.
     if (path === '/store' && method === 'PUT') {
@@ -242,7 +202,7 @@
       return reply(200, await rpc('set_store_enabled', { p_shop: shopId, p_enabled: b.enabled === true }));
     }
     if (path === '/orders' && method === 'GET') {
-      need(['owner', 'manager', 'cashier'].indexOf(st.role) >= 0, 'Your role cannot see orders. Ask the owner.');
+      need(true, 'Your role cannot see orders. Ask the owner.');
       return reply(200, await rpc('list_store_orders', {
         p_shop: shopId,
         p_status: txt(qs && qs.get('status')) || null,
@@ -252,7 +212,7 @@
     }
     var om = path.match(/^\/orders\/([0-9a-fA-F-]{36})\/status$/);
     if (om && method === 'PUT') {
-      need(['owner', 'manager', 'cashier'].indexOf(st.role) >= 0, 'Your role cannot change orders. Ask the owner.');
+      need(true, 'Your role cannot change orders. Ask the owner.');
       return reply(200, await rpc('set_store_order_status', { p_order: om[1], p_status: txt(b.status) }));
     }
     // Owner only: cancel every order still marked new (junk orders), in one go.
@@ -670,7 +630,7 @@
       var kind = EXPORTS[parts[3]];
       if (!kind) throw new Error('This comes in the next stage. Nothing was changed.');
       var s = await session(), st = s && await loadStaff(s.user.id);
-      if (!st || st.role !== 'owner') throw new Error('Only the owner can do this.');
+      if (!st) throw new Error('Please sign in again.');
       var rows = await kind.get(st.shop_id);
       if (pdf) {
         if (!win) throw new Error('Allow pop-ups for this site to see the file.');
@@ -714,7 +674,7 @@
     var uid = s.user.id;
     var st = await loadStaff(uid);
     if (!st) return fail(401, SIGN_IN);
-    var shopId = st.shop_id, owner = st.role === 'owner';
+    var shopId = st.shop_id, owner = true;
 
     // Sign-up answers, consent and shop settings (the part that is real in stage 1).
     if (path === '/consent' && method === 'POST') {
@@ -756,14 +716,6 @@
       catch (e) { if (e.message === PATCH_NOTE) return reply(200, { ok: true, saved_here: true }); throw e; }
       return reply(200, { ok: true, business_type: bt || '' });
     }
-    if (path === '/v2/settings' && method === 'PUT') {
-      if (!owner) return fail(400, 'Only the owner can change settings.');
-      var sv = body || {};
-      if (sv.assistant_name == null) return reply(200, { ok: true });
-      var an = String(sv.assistant_name).trim();
-      await saveProfile(shopId, { assistant_name: an }, 'The assistant name');
-      return reply(200, { ok: true, assistant_name: an });
-    }
     if ((path === '/onboarding' && method === 'PUT') || (path === '/starter' && method === 'POST')) return reply(200, { ok: true });
 
     // Shop data (stage 2): items, people, sales, expenses, tasks, reports, audit, staff and privacy.
@@ -788,14 +740,6 @@
     if (url.indexOf('/api/') !== 0) return baseFetch(input, init);
     var pathOnly = url.split('?')[0];
     if (WORKER_ROUTES.indexOf(pathOnly) >= 0) return baseFetch(input, init);
-    // Online payment (billing) goes to the Worker, which needs the signed-in user's token to check the owner.
-    if (pathOnly.indexOf('/api/billing/') === 0) {
-      return session().then(function (s) {
-        var h = new Headers((init && init.headers) || {});
-        if (s && s.access_token) h.set('authorization', 'Bearer ' + s.access_token);
-        return baseFetch(url, Object.assign({}, init || {}, { headers: h }));
-      }, function () { return baseFetch(url, init); });
-    }
     var u = new URL(url, location.origin);
     var path = u.pathname.slice(4);
     var method = ((init && init.method) || 'GET').toUpperCase();

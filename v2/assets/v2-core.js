@@ -26,19 +26,10 @@
   };
   B.qn = function (n) { return (Math.round((+n || 0) * 1000) / 1000).toString(); };
   B.today = function () { return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); };
-  B.assistant = function () { return (B.S.me && B.S.me.shop && B.S.me.shop.assistant_name) || 'Chotu'; };
   B.v2role = function () { return (B.S.me && B.S.me.v2role) || 'owner'; };
 
-  // What each role may do in the screens. Mirrors the rules the demo backend enforces.
-  // Same keys as the demo backend, so the screens and the server agree.
-  var PERM = {
-    owner: ['sale', 'sale.edit', 'sale.delete', 'discount', 'backdate', 'product', 'customer', 'payment', 'expense', 'task', 'supplier', 'team', 'settings', 'view_money', 'audit', 'audit.undo', 'summary', 'export', 'erase', 'stock_override', 'orders'],
-    manager: ['sale', 'sale.edit', 'sale.delete', 'discount', 'backdate', 'product', 'customer', 'payment', 'expense', 'task', 'supplier', 'view_money', 'audit', 'audit.undo', 'summary', 'orders'],
-    cashier: ['sale', 'customer', 'payment', 'discount', 'orders'],
-    'stock-keeper': ['product', 'supplier'],
-    accountant: ['view_money', 'audit', 'summary']
-  };
-  B.can = function (p) { return (PERM[B.v2role()] || []).indexOf(p) >= 0; };
+  // Permissions are parked (see parked/permissions/README.md). Everyone has full access for now.
+  B.can = function () { return true; };
 
   // Re-load the lists the billing and khata screens use.
   B.refresh = async function () {

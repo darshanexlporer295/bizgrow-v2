@@ -4,7 +4,7 @@
 #        BIZGROW_URL=https://example.workers.dev bash scripts/post-keys-check.sh
 # Reads only public answers. It never asks for, prints or stores a key.
 # Exit code 0 when every required check passes, 1 when one fails.
-# Checks marked "optional" only report: a missing voice key is fine (the phone's own listening is used).
+# Checks marked "optional" only report and never fail the run.
 
 BASE="${BIZGROW_URL:-https://bizgrow.buildsit.workers.dev}"
 BASE="${BASE%/}"
@@ -70,15 +70,6 @@ else
   bad "order tracking answers (got $CODE)"
 fi
 
-# 5. Voice (optional): reports whether the speech key is set.
-get "$BASE/api/voice/config"
-if [ "$CODE" = "200" ] && printf '%s' "$BODY" | grep -q '"enabled":true'; then
-  ok "voice is on (SARVAM_API_KEY is set)"
-elif [ "$CODE" = "200" ]; then
-  info "voice is off: SARVAM_API_KEY is not set yet, so the phone's own listening is used (optional)"
-else
-  bad "voice config answers (got $CODE)"
-fi
 
 echo
 if [ "$fails" -eq 0 ]; then

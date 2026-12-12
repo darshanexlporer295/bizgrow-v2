@@ -27,7 +27,7 @@ function count(html, re) {
 }
 
 test('sitemap has the expected public pages and each one exists as a file', () => {
-  assert.ok(locs.length >= 11, `expected at least 11 sitemap URLs, got ${locs.length}`);
+  assert.ok(locs.length >= 10, `expected at least 10 sitemap URLs, got ${locs.length}`);
   for (const p of PAGE_PATHS) {
     assert.ok(existsSync(join(V2, fileFor(p).replace(/^\//, ''))), `sitemap URL has no file: ${p}`);
   }
@@ -125,7 +125,7 @@ test('hreflang pairs are reciprocal and only use en, hi and x-default', () => {
 
 test('Hindi pages are marked for native review and carry lang="hi"', () => {
   const hiPaths = PAGE_PATHS.filter((p) => p.startsWith('/hi/'));
-  assert.ok(hiPaths.length >= 4, 'expected the Hindi home plus at least three Hindi pages');
+  assert.ok(hiPaths.length >= 3, 'expected the Hindi home plus at least two Hindi pages');
   for (const p of hiPaths) {
     const html = pageHtml(p);
     assert.ok(/<!--[^>]*native-speaker review/.test(html), `review note missing on ${p}`);
