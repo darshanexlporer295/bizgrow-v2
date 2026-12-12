@@ -26,7 +26,6 @@
   };
   B.qn = function (n) { return (Math.round((+n || 0) * 1000) / 1000).toString(); };
   B.today = function () { return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); };
-  B.assistant = function () { return (B.S.me && B.S.me.shop && B.S.me.shop.assistant_name) || 'Chotu'; };
   B.v2role = function () { return (B.S.me && B.S.me.v2role) || 'owner'; };
 
   // Permissions are parked (see parked/permissions/README.md). Everyone has full access for now.

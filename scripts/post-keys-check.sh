@@ -4,7 +4,7 @@
 #        BIZGROW_URL=https://example.workers.dev bash scripts/post-keys-check.sh
 # Reads only public answers. It never asks for, prints or stores a key.
 # Exit code 0 when every required check passes, 1 when one fails.
-# Checks marked "optional" only report: a missing voice key is fine (the phone's own listening is used).
+# Checks marked "optional" only report and never fail the run.
 
 BASE="${BIZGROW_URL:-https://bizgrow.buildsit.workers.dev}"
 BASE="${BASE%/}"
@@ -70,7 +70,6 @@ else
   bad "order tracking answers (got $CODE)"
 fi
 
-# 5. Voice check removed (voice is parked, see parked/voice/README.md).
 
 echo
 if [ "$fails" -eq 0 ]; then

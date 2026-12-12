@@ -69,11 +69,6 @@
     return (r && r.data && r.data.session) || null;
   }
 
-  // Voice calls use the original fetch, so they ask for the signed-in token here. Empty when nobody is signed in.
-  window.BGV2_token = function () {
-    return session().then(function (s) { return (s && s.access_token) || ''; }, function () { return ''; });
-  };
-
   // Remove the one-time sign-in code from the address bar after it has been used.
   function tidyUrl() {
     if (/[?&](code|error|error_description)=/.test(location.search)) {
@@ -720,14 +715,6 @@
       try { dataOf(await sb.rpc('update_my_business_type', { p_shop: shopId, p_type: bt })); }
       catch (e) { if (e.message === PATCH_NOTE) return reply(200, { ok: true, saved_here: true }); throw e; }
       return reply(200, { ok: true, business_type: bt || '' });
-    }
-    if (path === '/v2/settings' && method === 'PUT') {
-      if (!owner) return fail(400, 'Only the owner can change settings.');
-      var sv = body || {};
-      if (sv.assistant_name == null) return reply(200, { ok: true });
-      var an = String(sv.assistant_name).trim();
-      await saveProfile(shopId, { assistant_name: an }, 'The assistant name');
-      return reply(200, { ok: true, assistant_name: an });
     }
     if ((path === '/onboarding' && method === 'PUT') || (path === '/starter' && method === 'POST')) return reply(200, { ok: true });
 

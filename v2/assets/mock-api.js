@@ -35,7 +35,7 @@
     var st = {
       seq: 100,
       session: { uid: null },
-      shop: { id: 1, name: 'Sharma General Store (example)', phone: '9800000000', address: 'Example Road, Pune', gstin: '', upi_id: 'sharma@upi', category: 'kirana', lang: 'en', store_enabled: false, store_slug: '', onboarded: true, assistant_name: 'Chotu', staff_discount_limit: 50 },
+      shop: { id: 1, name: 'Sharma General Store (example)', phone: '9800000000', address: 'Example Road, Pune', gstin: '', upi_id: 'sharma@upi', category: 'kirana', lang: 'en', store_enabled: false, store_slug: '', onboarded: true, staff_discount_limit: 50 },
       users: [
         { id: 1, name: 'Demo Owner', email: 'owner@example.com', v2role: 'owner', status: 'active' },
         { id: 2, name: 'Sunita (cashier)', email: 'sunita@example.com', v2role: 'cashier', status: 'active' },
@@ -731,17 +731,12 @@
       if (b.confirm !== 'DELETE') throw E('Type DELETE to confirm');
       var fresh = seedEmpty(); fresh.session.uid = 1; save(fresh); return { ok: true };
     }
-    if (a === 'settings' && method === 'PUT') {
-      if (!can(cu, 'settings')) throw E('Only the owner can change settings', 403);
-      if (b.assistant_name != null) st.shop.assistant_name = text(b.assistant_name, 'Assistant name', 20);
-      save(st); return { ok: true, assistant_name: st.shop.assistant_name };
-    }
     throw E('Not available in the demo', 404);
   }
   var ROLES = ['owner', 'manager', 'cashier', 'stock-keeper', 'accountant'];
 
   var origFetch = window.fetch.bind(window);
-  window.BGV2_fetch = origFetch; // the real network call, for voice (which must not go to the demo stand-in)
+  window.BGV2_fetch = origFetch; // the real network call (the demo stand-in must not answer the Worker routes)
   window.fetch = async function (input, init) {
     var url = typeof input === 'string' ? input : ((input && input.url) || '');
     if (url.indexOf('/api') !== 0) return origFetch(input, init);

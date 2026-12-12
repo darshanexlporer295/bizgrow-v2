@@ -53,8 +53,7 @@ function jsonLd(p, faq) {
     { '@type': 'Organization', '@id': abs('/#org'), name: SITE.name, url: abs('/'), logo: abs('/assets/icon-512.png'), email: SITE.contact },
     { '@type': 'SoftwareApplication', '@id': abs('/#app'), name: SITE.name, applicationCategory: 'BusinessApplication',
       operatingSystem: 'Any modern web browser', url: abs('/'), inLanguage: ['en-IN', 'hi-IN'],
-      description: 'Billing, udhar khata, stock and online store app for small Indian shops, with the Chotu voice helper.',
-      offers: { '@type': 'Offer', name: 'Free plan', price: '0', priceCurrency: 'INR' }, publisher: { '@id': abs('/#org') } },
+      description: 'Billing, udhar khata, stock and online store app for small Indian shops.', publisher: { '@id': abs('/#org') } },
     { '@type': 'WebPage', '@id': canon + '#webpage', url: canon, name: p.title, description: p.description, inLanguage: lang, isPartOf: { '@id': abs('/#website') } },
   ];
   if (faq && faq.length) {
@@ -100,27 +99,12 @@ function body(p) {
   const top = `<header class="pub-top"><div class="pub-wrap"><a class="pub-brand" href="${brandHref}">BizGrow</a>` +
     `<nav class="pub-nav"><a href="/">${p.lang === 'hi' ? 'ऐप खोलें' : 'Open the app'}</a>${altLink}</nav></div></header>`;
   let main = `<main class="pub-wrap"><h1>${esc(p.h1)}</h1><p class="lede">${linkify(p.lede)}</p>`;
-  if (home) main += `<p><a class="btn" href="/">${p.lang === 'hi' ? 'मुफ्त शुरू करें' : 'Start free'}</a> <a class="btn sec" href="${p.lang === 'hi' ? '/' : '/hi/'}">${p.lang === 'hi' ? 'English' : 'हिंदी में पढ़ें'}</a></p>`;
+  if (home) main += `<p><a class="btn" href="/">${openApp}</a> <a class="btn sec" href="${p.lang === 'hi' ? '/' : '/hi/'}">${p.lang === 'hi' ? 'English' : 'हिंदी में पढ़ें'}</a></p>`;
   else main += `<p><a class="btn" href="/">${openApp}</a></p>`;
   for (const s of p.sections) {
     main += `<h2>${esc(s.h2)}</h2>`;
     for (const t of s.p || []) main += `<p>${linkify(t)}</p>`;
     if (s.ul) main += `<ul>${s.ul.map((t) => `<li>${linkify(t)}</li>`).join('')}</ul>`;
-  }
-  if (p.table) {
-    const rows = [
-      ['Bills per month', '30', '300', 'No set limit'],
-      ['Items', '50', '500', 'No set limit'],
-      ['People', '2', '5', 'No set limit'],
-      ['Online store', 'No', 'Yes', 'Yes'],
-      ['Suppliers list', 'No', 'Yes', 'Yes'],
-      ['Udhar payment reminders', 'No', 'Yes', 'Yes'],
-      ['Full reports', 'No', 'Yes', 'Yes'],
-      ['Chotu voice helper', 'No', 'No', 'Yes'],
-    ];
-    main += `<h2>Plan comparison</h2><table><thead><tr><th>Feature</th><th>Free</th><th>Growth</th><th>All Features</th></tr></thead><tbody>` +
-      rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join('')}</tr>`).join('') +
-      `</tbody></table>`;
   }
   if (p.faq && p.faq.length) {
     main += `<h2>${p.lang === 'hi' ? 'अक्सर पूछे जाने वाले सवाल' : 'Questions people ask'}</h2><div class="faq">` +
@@ -131,7 +115,7 @@ function body(p) {
   const more = topicList.map((x) => `<li><a href="${x.path}">${esc(x.short)}</a></li>`).join('');
   const foot = `<footer class="pub-wrap foot"><ul class="more">${more}</ul>` +
     `<p>${p.lang === 'hi' ? 'संपर्क:' : 'Contact:'} <a href="mailto:${SITE.contact}">${SITE.contact}</a> · ` +
-    `<a href="/about/">${p.lang === 'hi' ? 'BizGrow के बारे में' : 'About BizGrow'}</a> · <a href="/plans/">${p.lang === 'hi' ? 'प्लान' : 'Plans'}</a></p>` +
+    `<a href="/about/">${p.lang === 'hi' ? 'BizGrow के बारे में' : 'About BizGrow'}</a></p>` +
     `<p>${p.lang === 'hi' ? 'कोई विज्ञापन नहीं। आपका डेटा आपका है।' : 'No ads. Your data stays yours.'}</p></footer>`;
   return { top, main, foot };
 }
@@ -194,12 +178,11 @@ function llms() {
   const hi = ALL_PAGES.filter((p) => p.lang === 'hi' && p.path !== '/hi/');
   const line = (p) => `- [${p.short}](${abs(p.path)}): ${p.description}`;
   return `# BizGrow\n\n` +
-    `> BizGrow is an app for small Indian shops, such as kirana stores. It has billing (tap items, cash or UPI, invoice PDF), udhar khata (customer credit ledger with payment reminders on paid plans), stock and item list, an online store link for customers to place orders (Growth and All Features plans), and Chotu, a voice helper for billing that understands Hindi, English, Marathi and Gujarati (All Features plan). A Free plan is available. GST is optional on bills. Contact: ${SITE.contact}.\n\n` +
+    `> BizGrow is an app for small Indian shops, such as kirana stores. It has billing (tap items, cash or UPI, invoice PDF), udhar khata (customer credit ledger), stock and item list, and an online store link for customers to place orders. GST is optional on bills. Contact: ${SITE.contact}.\n\n` +
     `Full plain-text facts for answer engines: ${abs('/facts.txt')}\n\n` +
     `## Main pages\n\n- [Home](${abs('/')}): ${HOME_EN.description}\n` +
     en.map(line).join('\n') + `\n\n## Hindi pages (Hindi text is under review)\n\n` + hi.map(line).join('\n') + `\n\n` +
-    `## Notes\n\n- This site does not list prices. For a plan's current price, write to the contact address.\n` +
-    `- "BizGrow" here means this shop app. Other businesses may use the same name.\n`;
+    `## Notes\n\n- "BizGrow" here means this shop app. Other businesses may use the same name.\n`;
 }
 
 function facts() {
@@ -215,26 +198,16 @@ Other businesses may use the name BizGrow too. This site is about the BizGrow sh
 WHAT IT DOES
 - Billing: tap items, choose cash or UPI, save the bill. Invoice as PDF. If a UPI ID is added to the shop, the invoice shows it. Today's bills in one list.
 - Udhar khata: a khata (credit ledger) for each customer, with bills and payments in order and the balance.
-- Payment reminders for customers with pending udhar (Growth and All Features plans).
 - Stock and item list: items with prices and stock; billing picks items from this list.
-- Suppliers list and full reports (Growth and All Features plans).
-- Online store: a shop link (from the app) where customers see items and place an order, and check the order status with a security check (Growth and All Features plans).
-- Chotu voice helper (All Features plan): speak items and quantities to fill a bill. Understands Hindi, English, Marathi and Gujarati. The user checks lines before saving. Chotu can learn the item names a shop uses, and this can be turned off per shop.
+- Online store: a shop link (from the app) where customers see items and place an order, and check the order status with a security check.
 - GST is optional: bills can have no GST, or a GST percentage and GST number.
 - Languages in the app: English, Hindi, Marathi, Gujarati.
 - Team: the owner can invite staff.
-
-PLANS (limits as set in the app; the Plan page in the app is the latest source)
-- Free: 30 bills a month, up to 50 items, 2 people. No online store, suppliers, udhar reminders, full reports or voice.
-- Growth: 300 bills a month, up to 500 items, 5 people. Includes online store, suppliers, udhar reminders, full reports. No voice.
-- All Features: no set limit on bills, items or people. Includes everything, including voice.
-- Prices: this site does not list prices. For the current price of a plan, write to the contact address above.
 
 HOW TO START
 1. Open ${abs('/')} on your phone or computer.
 2. Sign in (Google or email) and set up your shop name and items.
 3. Make your first bill. Add your UPI ID to the shop if you want it on invoices.
-4. Choose a plan when you need more (Settings, then Plan).
 
 PRIVACY
 - No ads.
@@ -245,9 +218,7 @@ PAGES
 - ${abs('/billing-app-for-kirana-shop/')} billing app for kirana and small shops
 - ${abs('/stock-inventory-app/')} stock and inventory app
 - ${abs('/online-store-for-shop/')} online store for your shop
-- ${abs('/voice-billing-hindi/')} voice billing in Hindi (Chotu)
 - ${abs('/gst-simple-billing/')} billing with GST optional
-- ${abs('/plans/')} plans
 - ${abs('/about/')} about and contact
 - ${abs('/hi/')} Hindi home
 `;
