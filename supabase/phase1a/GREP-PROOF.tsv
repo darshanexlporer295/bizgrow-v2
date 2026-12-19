@@ -1,0 +1,14 @@
+surface	where	who can read or run	test or check
+products.buy_price	supabase/phase1a/p1a-02-cost-owner-only.sql (column grants); v2/assets/supabase-api.js PRODUCT_COLS (no buy_price)	no API role (owner reads via owner_product_costs)	tests 05 column: authenticated has no SELECT on products.buy_price; verify-p1a-02 row 1-2
+bill_items.cost	p1a-02 column grants; supabase-api.js bill reads list columns	no API role (owner reads via owner_bill_item_costs)	tests 05 column: authenticated has no SELECT on bill_items.cost; frontend-queries bill_items read without cost
+owner_product_costs()	p1a-02	owner only	tests 04 stock-keeper refused; 05 matrix cost reads
+owner_bill_item_costs()	p1a-02	owner only	tests 03 snapshot cost read; frontend-queries owner_bill_item_costs refused for cashier
+day_summary profit	p1a-02 (patch-03 body with profit removed for non-owner)	owner only	tests 02 day_summary profit; verify-p1a-02 row 7
+upsert_product cost	p1a-02 (patch-03 upsert_product)	owner and stock-keeper write; manager ignored	tests 04 cost write rules; verify-p1a-02 upsert row
+owner_export_json	p1a-02	any staff role (cost keys owner only); anon refused	tests 05 export rows
+create_sale price	p1a-01 (server price from products)	authenticated roles per matrix	tests 01 and 03; verify-p1a-01 rows 1 and 3
+edit_sale_lines / bills.note	p1a-01	owner and manager	tests 03 (note, discount, deleted-product rules); verify-p1a-01 rows 2 and 7
+front end /v2/export	v2/assets/supabase-api.js (line ~567; products via PRODUCT_COLS; bills via explicit bill_items columns)	shown to owner (UI currently owner=true, parked)	frontend-queries-test export rows
+front end cost field	v2/assets/app.js (canCost: owner or stock-keeper; others see disabled field)	owner and stock-keeper	no automated browser test; manual check listed in MIGRATIONS.md
+front end owner flag	v2/assets/supabase-api.js lines 208 and 700 (owner = true, parked)	everyone signed in	none; decision for the member
+demo mock cost	v2/assets/mock-api.js (9 references)	demo data only, no database	not production; not tested

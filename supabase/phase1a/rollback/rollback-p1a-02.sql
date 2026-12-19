@@ -1,0 +1,176 @@
+-- Rollback 02: puts back the table-wide rights on products and bill_items, drops the three owner
+-- functions (owner_product_costs, owner_bill_item_costs, owner_export_json), and restores the patch-03
+-- day_summary and upsert_product bodies (copied from patch-03.sql).
+-- The table rights below are the live state before migration 02 (checked in the harness by grant diff).
+-- Remove the column-level read grants that 02 added (they would stay after a plain table grant).
+do $$
+declare
+  v_cols text;
+begin
+  select string_agg(quote_ident(c.column_name), ', ' order by c.ordinal_position) into v_cols
+    from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'products';
+  execute format('revoke select (%s) on public.products from authenticated', v_cols);
+  select string_agg(quote_ident(c.column_name), ', ' order by c.ordinal_position) into v_cols
+    from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'bill_items';
+  execute format('revoke select (%s) on public.bill_items from authenticated', v_cols);
+end
+$$;
+grant select, insert, update, delete on public.products to authenticated;
+grant select, insert, update, delete on public.bill_items to authenticated;
+drop function if exists public.owner_product_costs(uuid);
+drop function if exists public.owner_bill_item_costs(uuid, date, date);
+drop function if exists public.owner_export_json(uuid);
+create or replace function public.day_summary(p_shop uuid, p_date date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_shop_name text;
+  v_bills int := 0;
+  v_sales numeric := 0;
+  v_cash numeric := 0;
+  v_upi numeric := 0;
+  v_udhar_added numeric := 0;
+  v_credit numeric := 0;
+  v_disc numeric := 0;
+  v_paid_bills numeric := 0;
+  v_rec numeric := 0;
+  v_rec_cash numeric := 0;
+  v_counter numeric := 0;
+  v_exp numeric := 0;
+  v_exp_cash numeric := 0;
+  v_profit numeric := 0;
+  v_edits int := 0;
+  v_deletes int := 0;
+  v_lines jsonb := '[]'::jsonb;
+begin
+  perform public._need(p_shop, array['owner','manager','accountant'],
+    'Only the owner, manager or accountant can see the day summary.');
+  select name into v_shop_name from public.shops where id = p_shop;
+
+  select count(*), coalesce(sum(b.total), 0),
+         coalesce(sum(b.paid - b.advance_used - coalesce((select sum(p.amount) from public.payments p
+                  where p.bill_id = b.id and p.deleted_at is null), 0)) filter (where b.payment_mode = 'cash'), 0),
+         coalesce(sum(b.paid - b.advance_used - coalesce((select sum(p.amount) from public.payments p
+                  where p.bill_id = b.id and p.deleted_at is null), 0)) filter (where b.payment_mode = 'upi'), 0),
+         coalesce(sum(b.total) filter (where b.payment_mode = 'udhar'), 0),
+         coalesce(sum(greatest(b.total - b.paid, 0)) filter (where b.payment_mode = 'udhar'), 0),
+         coalesce(sum(b.discount), 0), coalesce(sum(b.paid) filter (where b.payment_mode <> 'udhar'), 0)
+    into v_bills, v_sales, v_cash, v_upi, v_udhar_added, v_credit, v_disc, v_paid_bills
+    from public.bills b
+    where b.shop_id = p_shop and b.deleted_at is null and b.sale_date = p_date;
+
+  select coalesce(sum(i.amount - i.qty * i.cost), 0) into v_profit
+    from public.bill_items i join public.bills b on b.id = i.bill_id
+    where b.shop_id = p_shop and b.deleted_at is null and b.sale_date = p_date;
+
+  -- Money in today: all payments logged today (udhar bills' counter payments and later recoveries).
+  -- Recovered = the later ones only, so nothing is counted twice.
+  select coalesce(sum(p.amount) filter (where p.bill_id is null), 0),
+         coalesce(sum(p.amount) filter (where p.mode = 'cash'), 0)
+    into v_rec, v_rec_cash
+    from public.payments p
+    where p.shop_id = p_shop and p.deleted_at is null
+      and (p.paid_at at time zone 'Asia/Kolkata')::date = p_date;
+  select coalesce(sum(p.amount), 0) into v_counter
+    from public.payments p
+    where p.shop_id = p_shop and p.deleted_at is null and p.bill_id is not null
+      and (p.paid_at at time zone 'Asia/Kolkata')::date = p_date;
+
+  select coalesce(sum(e.amount), 0), coalesce(sum(e.amount) filter (where e.method = 'cash'), 0)
+    into v_exp, v_exp_cash
+    from public.expenses e
+    where e.shop_id = p_shop and e.deleted_at is null and e.spent_on = p_date;
+  v_profit := v_profit - v_exp;
+
+  select count(*) filter (where a.action in ('edit', 'role change')),
+         count(*) filter (where a.action = 'delete')
+    into v_edits, v_deletes
+    from public.audit_log a
+    where a.shop_id = p_shop and not a.undone and (a.created_at at time zone 'Asia/Kolkata')::date = p_date;
+
+  select coalesce(jsonb_agg(x.line), '[]'::jsonb) into v_lines from (
+    select coalesce(s.name, 'Someone') || ': ' || a.summary as line, a.created_at
+    from public.audit_log a left join public.staff s on s.id = a.actor_id
+    where a.shop_id = p_shop and not a.undone and a.action = 'delete'
+      and (a.created_at at time zone 'Asia/Kolkata')::date = p_date
+    order by a.created_at desc limit 5
+  ) x;
+
+  return jsonb_build_object(
+    'date', p_date, 'shop', v_shop_name,
+    'bills', v_bills, 'sales', v_sales, 'profit', v_profit,
+    'cash_sales', v_cash, 'upi_sales', v_upi,
+    'udhar_added', v_udhar_added, 'credit_given', v_credit,
+    'discounts_given', v_disc,
+    'payments_recovered', v_rec, 'udhar_cash', v_rec_cash,
+    'collected', v_cash + v_upi + v_rec + v_counter,
+    'expenses', v_exp, 'expenses_cash', v_exp_cash,
+    'cash_in_hand', v_cash + v_rec_cash - v_exp_cash,
+    'edits', v_edits, 'deletes', v_deletes, 'delete_lines', v_lines);
+end
+$$;
+
+-- Restore upsert_product exactly as in patch-03.sql.
+create or replace function public.upsert_product(
+  p_shop uuid, p_id uuid, p_name text, p_category text, p_unit text,
+  p_buy numeric, p_sell numeric, p_stock numeric, p_reorder numeric,
+  p_sku text, p_gst numeric, p_hsn text, p_quick boolean, p_stock_override boolean)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+  v_name text := trim(coalesce(p_name, ''));
+  v_old public.products%rowtype;
+  v_id uuid;
+  v_override boolean := coalesce(p_stock_override, false);
+begin
+  perform public._need(p_shop, array['owner','manager','stock-keeper'], 'Your role cannot change stock items. Ask the owner.');
+  v_role := public._my_role(p_shop);
+
+  if v_name = '' then raise exception 'Item name is needed'; end if;
+  if length(v_name) > 60 then raise exception 'Item name is too long (max 60 letters)'; end if;
+  if p_sell is null or p_sell <= 0 then raise exception 'Price must be a number above 0'; end if;
+  if p_buy is null or p_buy < 0 then raise exception 'Cost must be 0 or more'; end if;
+  if p_stock is null then raise exception 'Stock must be a number'; end if;
+  if p_stock < 0 and not (v_override and v_role = 'owner') then
+    raise exception 'Stock cannot go below zero. The owner can allow it.';
+  end if;
+  if coalesce(p_reorder, 0) < 0 then raise exception 'Reorder level must be 0 or more'; end if;
+  if coalesce(p_gst, 0) < 0 or coalesce(p_gst, 0) > 100 then raise exception 'GST rate must be between 0 and 100'; end if;
+
+  if p_id is null then
+    insert into public.products (shop_id, name, category, unit, buy_price, sell_price, stock_qty, low_stock_at,
+                                 sku, gst_rate, hsn, quick)
+    values (p_shop, v_name, nullif(trim(coalesce(p_category, '')), ''),
+            coalesce(nullif(trim(coalesce(p_unit, '')), ''), 'pc'), p_buy, p_sell, p_stock,
+            coalesce(p_reorder, 0), nullif(trim(coalesce(p_sku, '')), ''), coalesce(p_gst, 0),
+            nullif(trim(coalesce(p_hsn, '')), ''), coalesce(p_quick, false))
+    returning id into v_id;
+    perform public._audit(p_shop, 'create', 'products', v_id,
+      'Item ' || v_name || ' added with ' || trim_scale(p_stock) || ' in stock');
+  else
+    select * into v_old from public.products where id = p_id and shop_id = p_shop and deleted_at is null for update;
+    if not found then raise exception 'Item not found'; end if;
+    update public.products
+      set name = v_name, category = nullif(trim(coalesce(p_category, '')), ''),
+          unit = coalesce(nullif(trim(coalesce(p_unit, '')), ''), 'pc'),
+          buy_price = p_buy, sell_price = p_sell, stock_qty = p_stock,
+          low_stock_at = coalesce(p_reorder, 0), sku = nullif(trim(coalesce(p_sku, '')), ''),
+          gst_rate = coalesce(p_gst, 0), hsn = nullif(trim(coalesce(p_hsn, '')), ''),
+          quick = coalesce(p_quick, false)
+      where id = p_id
+      returning id into v_id;
+    perform public._audit(p_shop, 'edit', 'products', v_id,
+      'Item ' || v_name || case when v_old.stock_qty <> p_stock
+        then ', stock ' || trim_scale(v_old.stock_qty) || ' to ' || trim_scale(p_stock) else '' end);
+  end if;
+  return v_id;
+end
+$$;
