@@ -17,7 +17,7 @@
 --   Live patch-03 (create_sale, edit_sale, _need, _my_role, _audit, _num, _bill_label, trim_scale),
 --   schema.sql (bills, bill_items, products). Nothing from p1a-02 is needed for p1a-01.
 -- Adds one nullable column: bills.note (text). Rollback leaves it in place (no column drops).
--- Rollback: rollback/rollback-p1a-01.sql (restores the patch-03 create_sale body, drops edit_sale_lines).
+-- Rollback: rollback-p1a-01.sql (restores the patch-03 create_sale body, drops edit_sale_lines).
 -- Verify: verify/verify-p1a-01.sql (read-only).
 -- Expected result after apply: verify-p1a-01 has 0 FAIL rows; test suites 01-create-sale and
 --   03-edit-sale-lines pass in PGlite.

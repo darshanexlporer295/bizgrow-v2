@@ -12,7 +12,7 @@
 --  5. upsert_product: the owner and the stock-keeper may set cost (buy_price). Manager, cashier and
 --     accountant cost input is ignored: a new item gets cost 0, an edit keeps the stored cost.
 --  6. owner_export_json(p_shop): the export. Cost keys ('buy_price', 'cost') only for the owner.
--- Rollback: rollback/rollback-p1a-02.sql (restores grants, the patch-03 day_summary and upsert_product
+-- Rollback: rollback-p1a-02.sql (restores grants, the patch-03 day_summary and upsert_product
 --   text, and drops the owner_* functions).
 -- Verify: verify/verify-p1a-02.sql (read-only).
 -- Expected result: verify-p1a-02 has 0 FAIL rows; suite 02-cost-owner-only passes in PGlite.
