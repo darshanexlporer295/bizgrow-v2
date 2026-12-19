@@ -28,7 +28,7 @@ function supabaseOrigin(env) {
 }
 function websocketOf(origin) { return origin.replace(/^https:/, 'wss:'); }
 
-// The Content-Security-Policy text. Built from what the app really loads (audit in phase1a/web/REPORT.md):
+// The Content-Security-Policy text. Built from what the app really loads (audit in phase1a/web/INTERFACE.md):
 // scripts only from this site, Turnstile (challenges.cloudflare.com) and the barcode library (cdn.jsdelivr.net);
 // styles from this site, inline style blocks and style attributes (needed by the app and public pages), and Google Fonts;
 // fonts from Google Fonts' file host; images from this site, data: and blob: (QR and print); connections to this site

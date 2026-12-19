@@ -163,7 +163,7 @@
       '@media (max-width:360px){body{font-size:14px;padding:8px}th,td{font-size:13px;padding:5px 3px}.page{padding:12px}}' +
       '@media print{body{background:#fff;padding:0}.page{border:0;max-width:none;padding:0;border-radius:0}.bar{display:none}@page{margin:10mm}}';
 
-    var bar = '<div class="bar"><button type="button" onclick="window.print()">' + esc(tx('inv_print')) + '</button>' +
+    var bar = '<div class="bar"><button type="button" data-print="1">' + esc(tx('inv_print')) + '</button>' +
       '<a class="wa" target="_blank" rel="noopener" href="' + esc(waHref(inv.phone, shareText(inv))) + '">' +
       esc(tx('inv_share')) + '</a></div>';
 
@@ -190,6 +190,9 @@
 
   function open(win, inv) {
     win.document.open(); win.document.write(doc(inv)); win.document.close();
+    // The print button has no inline handler (the page's policy blocks those); bind it here instead.
+    var pb = win.document.querySelector('[data-print]');
+    if (pb) pb.addEventListener('click', function () { win.print(); });
   }
 
   function line(i) {

@@ -79,7 +79,7 @@
     var body = '';
     if (on) {
       body += '<div class="okmsg">' + esc(B.tx('st_live')) + '</div>' +
-        '<div class="f"><label>' + esc(B.tx('st_link')) + '</label><input class="in" readonly value="' + esc(link) + '" onclick="this.select()"></div>' +
+        '<div class="f"><label>' + esc(B.tx('st_link')) + '</label><input class="in" readonly value="' + esc(link) + '" data-select="1"></div>' +
         '<div class="row wrap">' +
         '<a class="btn" target="_blank" rel="noopener" href="' + esc(waUrl('', B.tx('wa_store', { shop: sh.name, link: link }))) + '">' + esc(B.tx('st_share')) + '</a>' +
         '<button class="btn sec" data-act="storepreview">' + esc(B.tx('st_preview')) + '</button>' +
@@ -97,6 +97,9 @@
     }
     body += '<p class="muted small mt">' + esc(B.tx('st_privacy')) + '</p>';
     v.innerHTML = B.head(B.tx('st_title'), B.tx('st_sub'), '') + '<section class="card" style="max-width:640px">' + body + '</section>';
+    // Inline handlers are blocked by the page policy, so the link box selects itself from here.
+    var linkBox = v.querySelector('[data-select]');
+    if (linkBox) linkBox.addEventListener('click', function () { this.select(); });
   }
 
   async function setStore(on) {
