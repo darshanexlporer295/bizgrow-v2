@@ -2,32 +2,9 @@
 
 Where each key goes, and how to add it. Keys are never pasted into a chat, an email, a file or the project's code. They go only into the Cloudflare settings box for the bizgrow-v2 Worker, as a **Secret**.
 
-## SARVAM_API_KEY (voice: understanding spoken words)
+## Voice (Chotu): parked, no key needed
 
-Chotu, the voice assistant, can use Sarvam AI to understand spoken Hindi, Hinglish, Marathi, Gujarati and English. Until this key is added, Chotu uses the phone or computer's own listening, as before.
-
-**Cost and free credits (from Sarvam's pricing page, in Indian rupees, excluding GST)**
-- New verified users get ₹100 of free credits when they sign up. The credits never expire.
-- Speech to text costs about ₹0.49 per minute on the pay-as-you-go plan, billed per second.
-- Each tap on the mic is at most 25 seconds, so ₹100 is roughly 200 minutes of talking to Chotu.
-- Check the usage and credits on the Sarvam dashboard from time to time.
-
-**Steps**
-1. Open the Sarvam dashboard at dashboard.sarvam.ai and sign up. Verify your phone or email as they ask.
-2. In the dashboard, open the **API Keys** section and create a new key. Copy it once. Do not paste it anywhere else.
-3. Open the Cloudflare dashboard in the browser. On the left, click **Workers & Pages**, then click **bizgrow-v2**.
-4. Click **Settings**, then **Variables and Secrets**.
-5. Click **Add**. Choose type **Secret**.
-   - Name: `SARVAM_API_KEY` (exactly this).
-   - Value: the key from step 2.
-6. Click **Save** (and **Deploy**, if Cloudflare asks).
-7. Keep the key private. If it leaks, delete it in the Sarvam dashboard and create a new one, then update the secret in step 5.
-
-**What the code does with it**
-- The key is read only by the Worker on the server. It is never sent to the phone or the browser, never written to a log, and never shown in a reply.
-- If the secret is not set, or the call to Sarvam fails, Chotu falls back to the phone or computer's own listening. Nothing breaks.
-- Voice clips are sent to Sarvam only while someone is using the mic. Each clip is at most 25 seconds and 1 MB. Only product names are sent along as hints, never customer names.
-- Each connection can make at most 20 voice tries per minute.
+The voice assistant (Chotu) is not in the app. It is parked until the portfolio launch and was removed from the main branch. No speech key is needed, and no key should be added for it.
 
 ## TURNSTILE_SECRET_KEY (the security check on the order button)
 
@@ -61,18 +38,9 @@ Add this only if you are going to run `patch-10-lockdown.sql`. Without that step
 
 Run the lockdown only after the security check box shows on your store link and a test order goes through. The full order is in `docs/SETUP-STEPS.md`, Part 6, and `supabase/RUN-ORDER.md`.
 
-## RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET (online payment for plans)
+## Online payment for plans: removed, no key needed
 
-These three turn on the Pay button for plan upgrades. Until all three are set (and `SUPABASE_SERVICE_KEY` is set, see above), the Pay button says "Online payment coming soon", and manual upgrades and promo codes keep working.
-
-The click-by-click steps are in `docs/PAYMENTS-GUIDE.md`. In short:
-- `RAZORPAY_KEY_ID` - the Key Id from Razorpay's **API Keys** page in **Test Mode** (starts with `rzp_test_`).
-- `RAZORPAY_KEY_SECRET` - the Key Secret shown once when you generate the key. Copy it right away.
-- `RAZORPAY_WEBHOOK_SECRET` - a long random text you make up when you create the webhook in Razorpay. It is not the Key Secret.
-
-Add each one in Cloudflare under **Workers & Pages**, **bizgrow-v2**, **Settings**, **Variables and Secrets**, as type **Secret**, with the name typed exactly as above. Then click **Deploy**. Check that `https://bizgrow.buildsit.workers.dev/api/billing/config` says `"enabled":true`.
-
-Never put a key in a chat, an email, a file or a photo. Test keys take fake payments only; use live keys only after Razorpay has finished your account activation, as described in the payments guide.
+Plans and online payment for plans were removed from the app. No payment key is needed.
 
 ## Google sign-in (Supabase setting, no key pasted into the app)
 
@@ -103,7 +71,7 @@ Run the check script from a computer with a terminal, in the project folder: `ba
 1. Open your store link. The security check box shows above the **Send order on WhatsApp** button.
 2. Place a test order with a test name and a test phone number. It shows up in the app's orders list. Then cancel it, so it does not count as a real sale.
 3. On the store page, use **Track your order** with that test order's reference and phone number. It shows the status. A wrong reference or phone shows "We could not find an order with that reference and phone number."
-4. In the app, tap the mic (Chotu) on the sale screen and say a short sale, for example one item and a quantity. The words should fill in. With the speech key off, the phone's own listening is used instead.
+4. (Removed: the voice check no longer applies. Voice is parked.)
 5. In **Settings**, change the language to Hindi, Marathi or Gujarati, and check that the screens change.
 
 If any step fails, send the developer the step number and what you saw on the screen. Do not send any key.

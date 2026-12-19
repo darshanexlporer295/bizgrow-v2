@@ -12,7 +12,7 @@ Rules that apply to every page:
 
 - Only true claims. No fake reviews, no invented user or shop counts, no fake prices, no trial claims, no "in seconds" speed claims.
 - Prices are not listed on the site. The site says the current price is available by writing to the contact address.
-- Plan limits on the site come from the plan seed in the database (Free, Growth, All Features). Change the site text when the seed changes.
+- Plans are removed from the app and from the public pages. No plan text or prices appear on the site.
 - Hindi text is flagged for native-speaker review in each Hindi page (an HTML comment) until a reviewer confirms it.
 - Login, billing and payment code are not touched by SEO work.
 
@@ -32,13 +32,13 @@ Rules that apply to every page:
 
 ## Page set
 
-English: home `/`, `/udhar-khata-app/`, `/billing-app-for-kirana-shop/`, `/stock-inventory-app/`, `/online-store-for-shop/`, `/voice-billing-hindi/`, `/gst-simple-billing/`, `/plans/`, `/about/`.
+English: home `/`, `/udhar-khata-app/`, `/billing-app-for-kirana-shop/`, `/stock-inventory-app/`, `/online-store-for-shop/`, `/gst-simple-billing/`, `/about/`. (`/voice-billing-hindi/` and `/plans/` are removed and return 404.)
 
-Hindi: `/hi/`, `/hi/udhar-khata-app/`, `/hi/billing-app-for-kirana-shop/`, `/hi/voice-billing-hindi/`. Each is flagged for review.
+Hindi: `/hi/`, `/hi/udhar-khata-app/`, `/hi/billing-app-for-kirana-shop/`. Each is flagged for review.
 
 Not indexed: `/?shop=...` (store catalogue links), `/dist/...` (single-file bundle), `/404.html`, the app and login routes. Store and dist responses carry `X-Robots-Tag: noindex, nofollow`. Private routes are left out of the sitemap.
 
-hreflang: only real pairs (udhar, billing, voice, home) with `x-default` pointing to English. No `mr` or `gu` alternates exist because no Marathi or Gujarati pages exist.
+hreflang: only real pairs (udhar, billing, home) with `x-default` pointing to English. No `mr` or `gu` alternates exist because no Marathi or Gujarati pages exist.
 
 ## Structured data
 
@@ -53,7 +53,7 @@ Each page has exactly one title, meta description, canonical link, h1, Open Grap
 - `robots.txt`: allow all public paths, block `/api/` and `/dist/`, point to `sitemap.xml`.
 - `sitemap.xml`: public pages only, with hreflang alternates.
 - `llms.txt`: short map of the site for AI tools, links to facts.txt.
-- `facts.txt`: plain-text facts (who, what, plans without prices, how to start, privacy, pages).
+- `facts.txt`: plain-text facts (who, what, how to start, privacy, pages).
 - `manifest.json` already exists for the app.
 - `404.html`: real 404 page with noindex, served with HTTP status 404.
 
@@ -70,7 +70,7 @@ Each page has exactly one title, meta description, canonical link, h1, Open Grap
 1. Edit content in `scripts/seo/content.mjs`.
 2. `node scripts/seo/build-seo.mjs` (regenerates pages, sitemap, robots, llms.txt, facts.txt, 404).
 3. `python3 -I scripts/seo/make-share-image.py` only if the share image text changes.
-4. Rebuild the single-file bundle: `node /workspace/agent/bizgrow-v2-build/build.js v2 v2/dist/bizgrow-v2.html` (the build keeps the app; the SEO head and static home are not carried into dist, which is intended).
+4. Rebuild the single-file bundle: `npm run build` (or `node scripts/build-dist.cjs v2 v2/dist/bizgrow-v2.html`) (the build keeps the app; the SEO head and static home are not carried into dist, which is intended).
 5. `node --test tests/seo/seo.test.mjs`, then the existing smokes (landing, plan-logout, stage8).
 
 ## Custom domain

@@ -56,7 +56,7 @@ Do not buy links, join link exchanges, post the same text on many sites, or ask 
 The site gives these tools clear, true text:
 
 - `/llms.txt` is a short map of the site.
-- `/facts.txt` is a plain-text summary of what the app does and its plans.
+- `/facts.txt` is a plain-text summary of what the app does.
 - Each topic page answers one question in plain words.
 
 Nothing else is needed. Keep the facts up to date when the app changes. Do not invent claims to make the answers look better.

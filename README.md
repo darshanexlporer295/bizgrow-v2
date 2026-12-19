@@ -1,82 +1,140 @@
-# BizGrow v2
+# BizGrow
 
-BizGrow is a simple app for small shops in India. It helps with billing, stock, credit ("udhar") and daily accounts. Version 2 adds:
+BizGrow is a small billing, stock and credit (udhar) app for shops in India. It was built by one person, RÊVO, and tested with synthetic data only.
 
-- **Talk or type a sale.** On the Home screen, say or type something like "2 kg atta 480 rupees", check the sheet, and save.
-- **Udhar (credit) list.** Shows who owes money, how many days late they are, and a reminder link.
-- **Team and roles.** Owner, manager, cashier, stock-keeper and accountant, each with the screens they are allowed to use. Add, edit, suspend or remove people.
-- **Audit log with undo**, an **evening summary**, and **export or delete my data**.
-- Text in English, Hindi, Marathi and Gujarati.
-- **Sign-up in six short questions** (shop name, trade, city, team size, biggest problem, udhar customers), one per screen. Answers are stored through the demo stand-in, in the shape a real server will use.
-- **Consent and privacy.** The sign-up consent box starts unticked, and Continue waits until it is ticked. The Privacy screen has a privacy notice and a consent switch that can be turned off at any time.
+BizGrow was shut down as a business. It now lives on as a free portfolio demo. No ads. No loan spam.
 
-## Status: stage 1 (real sign-in)
+This repo is the portfolio copy of the project: the app, its public pages, the Cloudflare Worker, the database files and the tests.
 
-- Sign-in is with **Google**, through the BizGrow Supabase project. The first login creates your shop. Sign-up asks six short questions after a consent step.
-- Only the public key is in the front end (`v2/assets/config.js`). Never add a secret or service key to any file.
-- Shop data is **not complete yet**. Sales, udhar, stock, expenses, staff, audit, summary and exports come in stage 2 (listed in `CHANGES.md`). Until then those screens show empty lists or a "comes in the next stage" message.
-- The **demo** is still there. Open the address with `?demo=1` added to force it. It uses example data kept in the browser, and clearing the browser's site data deletes it.
+Live demo site: https://bizgrow.buildsit.workers.dev
 
-### Building the single file (developers)
+## What it is
 
-From the repository root:
+- A simple app for a shop owner: sell at the counter, keep bills, keep stock, track udhar (money owed by customers), expenses, suppliers and tasks.
+- An online order page for each shop, with order tracking.
+- Public pages for search (home, online store, billing app pages, Hindi page, about).
+- A browser-only demo that needs no account and no password.
 
-    node /workspace/agent/bizgrow-v2-build/build.js v2 v2/dist/bizgrow-v2.html
+No real shop, user, customer or payment data is in this repo.
 
-This inlines the styles and scripts into `v2/dist/bizgrow-v2.html`. Commit the rebuilt file with any change to `v2/`.
+## Status
 
-### Checking the online store SQL (developers)
+- Shut down as a business. No live customers are claimed.
+- Free portfolio demo. No ads. No loan spam.
+- No real users, revenue, testimonials or traction are claimed. The demo data is made up.
+- Sign-in: Google sign-in only. Email sign-in is not offered in the live app.
+- Permissions are parked. Every signed-in user currently has full access. Roles (owner, manager, cashier, stock-keeper, accountant) are named in the database design but are not enforced in the app yet.
+- Security fixes for the public store functions and cost data are being made in Phase 1A (see Security notes).
 
-Run only on an empty scratch database, never on the live project. Needs Node and the `pg` package:
+## What is built (checked in the repo)
 
-    NODE_PATH=/path/with/node_modules DATABASE_URL=postgres://user:pass@host:5432/scratch node supabase/tests/run-checks.cjs --scratch
+| Feature | Where to look |
+|---|---|
+| Home, sell, bills, khata (udhar), stock, expenses, reports, suppliers, tasks, store, team, privacy, settings | `v2/assets/app.js` (navigation list, around line 54) |
+| Languages: English, Hindi, Marathi, Gujarati | `v2/assets/i18n.js` |
+| Google sign-in through Supabase | `v2/assets/supabase-api.js` (around lines 759 and 775) |
+| Six sign-up questions; Continue waits until the consent box is ticked | `v2/assets/v2-signup.js` (lines 2 and 136) |
+| Udhar list with days late, and reminder drafts you edit before WhatsApp opens | `v2/assets/v2-udhar.js` (lines 2 and 70) |
+| Bills and invoice page; print or save as PDF with the browser's print dialog | `v2/assets/v2-invoice.js` (lines 14 and 166) |
+| GST rate per product, from a fixed list | `v2/assets/app.js` (line 602, field `gst_rate`) |
+| GST number (GSTIN) setting for the shop, printed on the invoice | `v2/assets/app.js` (line 722), `v2/assets/v2-invoice.js` (line 174) |
+| Audit log, with undo for owner or manager | `v2/assets/v2-audit.js`, `supabase/patch-03.sql` (function `undo_audit`, line 991) |
+| Evening summary for owner and manager, shared on WhatsApp | `v2/assets/v2-summary.js` (line 1) |
+| Online order and order tracking, with Turnstile check and per-connection limits (10 orders an hour, 10 tracking tries per 15 minutes) | `worker/index.mjs` (lines 1 to 13 and 125 to 130) |
+| Browser-only demo (`?demo=1`) | `v2/assets/supabase-api.js` (lines 2 to 12), `v2/assets/mock-api.js` |
+| Generated public pages, sitemap, robots.txt, llms.txt and facts.txt | `scripts/seo/build-seo.mjs` |
 
-It prints PASS or FAIL for each check and a total. The acceptance criteria that these checks map to are in `docs/specs/online-store.md`.
+GST in plain words:
+- Each product has a GST rate picked from a fixed list. The rate is set per item.
+- Each shop has a GST number (GSTIN) setting. It is printed on the invoice.
+- Bills do not calculate GST totals yet. The app does not file GST returns.
+- A browser-only GST demo invoice is planned for a later phase. It is not built yet.
 
-### Setting up the database (once)
+## What is parked
 
-1. In the Supabase SQL Editor, run `supabase/schema.sql`, then `supabase/patch-01.sql`.
-   Later database steps are listed in `supabase/RUN-ORDER.md` (the main one is `supabase/run-all-pending.sql`).
-2. In Supabase, Authentication settings: turn on the **Google** provider (its client ID and secret are entered there, not in files), and add the live site address to the allowed redirect addresses.
-3. Open the live site address and tap **Continue with Google**.
+- Voice assistant (Chotu). It is not in the app and no voice billing is offered. The code was deleted from the main branch in commit fadc0db; it is still in git history.
+- Plans, payments and promo codes. Removed from the app in commit a4aee42 and deleted in fadc0db. Still in git history.
+- Role-based permissions. Parked in `parked/permissions/`. Every signed-in user has full access for now.
+- Split payments, MRP fields and a tax-inclusive or tax-exclusive toggle. Not built.
+- Case study and portfolio assets. Not in the repo yet.
 
-Google sign-in works only from the live website address, not from a file opened on your computer.
+## Stack
 
-## Important: before real customers sign up
+- Front end: plain HTML, CSS and vanilla JavaScript (`v2/`). No framework.
+- Public pages: generated static HTML (`scripts/seo/`).
+- Server: Cloudflare Worker (`worker/index.mjs`, `wrangler.jsonc`).
+- Database and sign-in: Supabase (Postgres with row-level security, SQL files in `supabase/`).
+- Bot check: Cloudflare Turnstile on the public order and tracking routes.
+- Tests: Node's built-in test runner and plain Node scripts. No npm packages are needed.
 
-- The privacy notice and consent wording are a draft. **A lawyer should review them before any real customer signs up.** This project does not claim legal compliance. The notice describes what the app does; it is not legal advice.
-- Hindi, Marathi and Gujarati wording is a first draft and needs a native-speaker check.
+## Run locally
 
-## Files for the later server step
+You need Node.js 20 or newer. No account is needed for the demo.
 
-| File | What it is |
-| --- | --- |
-| `supabase/schema.sql` | The database tables, with row-level security and access rules set in the file. Not yet run on a live project. |
-| `google-sheet/apps-script.gs` | Receives sign-up rows into a Google Sheet. Not yet run on a live account. |
-| `docs/SETUP-STEPS.md` | Plain numbered steps for the database, the Sheet, and where keys go (hosting settings only, never in files). |
+1. Build the generated files and the single-file demo, and run the tests:
 
-## How to open it
+   ```
+   npm run build
+   ```
 
-1. Download this repository (green **Code** button, then **Download ZIP**), and unzip it.
-2. Live site: open the live address and tap **Continue with Google**.
-3. Demo: open `v2/dist/bizgrow-v2.html` in Chrome or Edge, add `?demo=1` to the address, and sign in with `owner@example.com` and the password `example-pass-123`.
+   This runs `scripts/build.sh`. It needs no network and deploys nothing. See the Tests section.
 
-The single file is the whole app. You do not need to install anything.
+2. Open the demo in a browser, either:
+   - open `v2/dist/bizgrow-v2.html` with `?demo=1` added to the address, or
+   - serve the `v2/` folder with any static file server (for example, `python3 -m http.server 8000` run inside `v2/`) and open `http://localhost:8000/?demo=1`.
 
-## What is in this repository
+   Always add `?demo=1`. Without it, the app tries to reach the live Supabase project when the connection settings are present.
+
+3. In the demo, the sign-in screen accepts any email address and any password of 8 or more characters. Nothing is checked, and the data stays in the browser. Clearing the browser's site data deletes the demo data.
+
+Deploying the Worker needs a Cloudflare account and a Supabase project. Deploy steps are not in this README.
+
+## Tests
+
+`npm run build` runs these, in order:
+
+1. `node scripts/seo/build-seo.mjs` regenerates the public pages, sitemap, robots.txt, llms.txt and facts.txt.
+2. `node scripts/build-dist.cjs v2 v2/dist/bizgrow-v2.html` rebuilds the single-file demo.
+3. `node --test tests/seo/seo.test.mjs` runs the SEO checks (13 tests).
+4. `node tests/public-routes-smoke.mjs` runs the Worker route checks (39 checks). Turnstile and the database are mocked. No network.
+
+`npm test` runs steps 3 and 4 only.
+
+`tests/landing-smoke.js` needs a browser and a separate helper that is not in this repo, so it is not part of the build. `supabase/tests/run-checks.cjs` needs a scratch database address and must never point at the live database.
+
+## Folder map
 
 | Folder or file | What it is |
-| --- | --- |
-| `v2/dist/bizgrow-v2.html` | **The file to open.** The whole new app in one file. |
-| `v2/` | The new version, as separate pieces (pages, scripts, styles, icons). |
-| `v2/assets/mock-api.js` | The demo stand-in for a server. Example data only. |
-| `original/` | The untouched copy of the original BizGrow front-end, for comparison. |
-| `CHANGES.md` | What changed, what was tested, and what is still missing. |
-| `README.txt` | The short note from the first demo. |
+|---|---|
+| `v2/` | The current app and public pages. `v2/dist/bizgrow-v2.html` is the single generated file. |
+| `worker/` | The Cloudflare Worker: public order, tracking and bot-check routes, and static files. |
+| `supabase/` | Database schema, numbered patch files and checks. Patches are not all run on every database. |
+| `scripts/` | Build script (`build.sh`), dist builder (`build-dist.cjs`), SEO generator (`seo/`), post-keys check. |
+| `tests/` | Offline tests (`seo/`, `public-routes-smoke.mjs`) and one browser smoke script. |
+| `docs/` | Setup notes, key notes, SEO and payments guides, and feature specs (`docs/specs/`). |
+| `original/` | An earlier copy of the app, kept for comparison. Not used by the live site. |
+| `parked/` | Code for parked features (role permissions). Not used by the live site. Voice and plans code was deleted and is only in git history. |
+| `google-sheet/` | An older Google Sheets and Apps Script version. Not used by the live site. |
+| `CHANGES.md` | Change history of the app. |
+| `README.txt` | A short pointer to this README and the demo. |
+| `package.json` | npm scripts: `build` and `test`. No dependencies. |
 
-## What comes next
+## Security notes
 
-1. **Stage 2**: sales and bills, udhar, stock, expenses, staff, audit log, summary and exports on the real database. The full list is in `CHANGES.md`.
-2. **Hosting**: the live site address is set in the hosting settings, and must also be added to the Supabase redirect addresses.
+Honest list. These are known limits. Phase 1A is fixing them, and some are not fixed yet.
 
-Known gaps are listed in `CHANGES.md`. Voice input depends on the browser's microphone support, and typing always works.
+- The public store functions (order, tracking, catalogue) can be called directly at the database level by anonymous callers. Lockdown to the Worker only is planned in Phase 1A and is not live yet.
+- The database lets the cashier role read product cost (buy price). A fix to keep cost and profit for the owner only is planned in Phase 1A and is not live yet.
+- The Worker does not send security headers yet (Content Security Policy, HSTS, frame and referrer rules). These are planned in Phase 1A as report-only first.
+- The Worker uses the public (publishable) database key until a server-side key is set as a Worker secret.
+- Permissions are parked. Every signed-in user has full access.
+- The Worker limits are per connection and reset with each Worker instance. The database has its own limits.
+- Older commits in git history contain old demo material. History was not rewritten. The current files do not contain any demo password.
+- No secrets are in the repo. The only keys are the public project address and the publishable key, which are public by design. Service keys and tokens must never be committed.
+
+To report a security problem, use the contact below.
+
+## Contact
+
+- Instagram: @revobuildsit (main)
+- Email: revobuildsit@gmail.com (secondary)
