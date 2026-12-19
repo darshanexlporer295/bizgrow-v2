@@ -1,5 +1,8 @@
--- Rollback 01: puts back the patch-03 create_sale body (copied from patch-03.sql, lines 158-331).
--- Price comes from the browser again. Use only if the 01 change must be undone.
+-- Rollback 01: drops edit_sale_lines (added by 01) and puts back the patch-03 create_sale body
+-- (copied from patch-03.sql). Price comes from the browser again. Use only if the 01 change must be undone.
+-- The bills.note column is left in place (a nullable column; dropping it would lose notes).
+-- Verify: verify/verify-p1a-01.sql after rollback shows edit_sale_lines missing (expected).
+drop function if exists public.edit_sale_lines(uuid, jsonb, numeric, text, text, uuid, date);
 create or replace function public.create_sale(
   p_shop uuid, p_items jsonb, p_discount numeric, p_method text, p_customer_id uuid,
   p_paid numeric, p_due_date date, p_sale_date date, p_stock_override boolean)

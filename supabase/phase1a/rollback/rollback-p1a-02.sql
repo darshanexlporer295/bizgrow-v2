@@ -1,5 +1,6 @@
--- Rollback 02: puts back the table-wide rights on products and bill_items, drops the two owner
--- functions, and restores the patch-03 day_summary body (copied from patch-03.sql, lines 1043-1135).
+-- Rollback 02: puts back the table-wide rights on products and bill_items, drops the three owner
+-- functions (owner_product_costs, owner_bill_item_costs, owner_export_json), and restores the patch-03
+-- day_summary and upsert_product bodies (copied from patch-03.sql).
 -- The table rights below are the live state before migration 02 (checked in the harness by grant diff).
 -- Remove the column-level read grants that 02 added (they would stay after a plain table grant).
 do $$
@@ -18,7 +19,7 @@ grant select, insert, update, delete on public.products to authenticated;
 grant select, insert, update, delete on public.bill_items to authenticated;
 drop function if exists public.owner_product_costs(uuid);
 drop function if exists public.owner_bill_item_costs(uuid, date, date);
-
+drop function if exists public.owner_export_json(uuid);
 create or replace function public.day_summary(p_shop uuid, p_date date)
 returns jsonb
 language plpgsql

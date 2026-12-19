@@ -9,7 +9,16 @@
 --  3. New owner-only functions: owner_product_costs(p_shop), owner_bill_item_costs(p_shop, p_from, p_to).
 --  4. day_summary: the 'profit' key is only returned to the owner. Body copied from patch-03.sql;
 --     only the profit lines and the final return change.
--- Rollback: rollback/rollback-p1a-02.sql (restores grants and the patch-03 day_summary text).
+--  5. upsert_product: the owner and the stock-keeper may set cost (buy_price). Manager, cashier and
+--     accountant cost input is ignored: a new item gets cost 0, an edit keeps the stored cost.
+--  6. owner_export_json(p_shop): the export. Cost keys ('buy_price', 'cost') only for the owner.
+-- Rollback: rollback/rollback-p1a-02.sql (restores grants, the patch-03 day_summary and upsert_product
+--   text, and drops the owner_* functions).
+-- Verify: verify/verify-p1a-02.sql (read-only).
+-- Expected result: verify-p1a-02 has 0 FAIL rows; suite 02-cost-owner-only passes in PGlite.
+-- Stop condition: any verify row FAIL, or anon/authenticated can INSERT/UPDATE/DELETE products or
+--   bill_items, or a non-owner export contains a cost key. Stop; do not deploy the front end.
+-- Deploy order: front end (v2 with owner_export_json fallback) FIRST, then this migration. See MIGRATIONS.md.
 
 -- 1. Column-level read rights.
 do $$
@@ -182,9 +191,8 @@ begin
 end
 $$;
 
--- 5. upsert_product: cost is owner-only (see header comment).
--- upsert_product: only the owner sets or changes buy_price (cost). Other roles' cost input is ignored:
--- a new item gets cost 0, and an edit keeps the stored cost. Body copied from patch-03.sql, changes marked here.
+-- 5. upsert_product: the owner and the stock-keeper set or change buy_price (cost). Other roles' cost input
+-- is ignored: a new item gets cost 0, and an edit keeps the stored cost. Body copied from patch-03.sql.
 create or replace function public.upsert_product(
   p_shop uuid, p_id uuid, p_name text, p_category text, p_unit text,
   p_buy numeric, p_sell numeric, p_stock numeric, p_reorder numeric,
@@ -207,7 +215,12 @@ begin
   if v_name = '' then raise exception 'Item name is needed'; end if;
   if length(v_name) > 60 then raise exception 'Item name is too long (max 60 letters)'; end if;
   if p_sell is null or p_sell <= 0 then raise exception 'Price must be a number above 0'; end if;
-  if v_role = 'owner' and p_buy is not null and p_buy < 0 then raise exception 'Cost must be 0 or more'; end if;
+  if v_role in ('owner', 'stock-keeper') and p_buy is not null and p_buy < 0 then
+    raise exception 'Cost must be 0 or more';
+  end if;
+  if v_role in ('owner', 'stock-keeper') and p_buy is not null and p_buy > 9999999 then
+    raise exception 'Cost is too large';
+  end if;
   if p_stock is null then raise exception 'Stock must be a number'; end if;
   if p_stock < 0 and not (v_override and v_role = 'owner') then
     raise exception 'Stock cannot go below zero. The owner can allow it.';
@@ -220,7 +233,7 @@ begin
                                  sku, gst_rate, hsn, quick)
     values (p_shop, v_name, nullif(trim(coalesce(p_category, '')), ''),
             coalesce(nullif(trim(coalesce(p_unit, '')), ''), 'pc'),
-            case when v_role = 'owner' then coalesce(p_buy, 0) else 0 end, p_sell, p_stock,
+            case when v_role in ('owner', 'stock-keeper') then coalesce(p_buy, 0) else 0 end, p_sell, p_stock,
             coalesce(p_reorder, 0), nullif(trim(coalesce(p_sku, '')), ''), coalesce(p_gst, 0),
             nullif(trim(coalesce(p_hsn, '')), ''), coalesce(p_quick, false))
     returning id into v_id;
@@ -232,7 +245,8 @@ begin
     update public.products
       set name = v_name, category = nullif(trim(coalesce(p_category, '')), ''),
           unit = coalesce(nullif(trim(coalesce(p_unit, '')), ''), 'pc'),
-          buy_price = case when v_role = 'owner' then coalesce(p_buy, v_old.buy_price) else v_old.buy_price end,
+          buy_price = case when v_role in ('owner', 'stock-keeper') then coalesce(p_buy, v_old.buy_price)
+                           else v_old.buy_price end,
           sell_price = p_sell, stock_qty = p_stock,
           low_stock_at = coalesce(p_reorder, 0), sku = nullif(trim(coalesce(p_sku, '')), ''),
           gst_rate = coalesce(p_gst, 0), hsn = nullif(trim(coalesce(p_hsn, '')), ''),
@@ -246,3 +260,39 @@ begin
   return v_id;
 end
 $$;
+
+-- 6. Export. Products and bill lines for the shop. Cost keys are added only for the owner.
+-- Callable by any signed-in staff role of the shop (the same roles that can see the shop's data).
+create or replace function public.owner_export_json(p_shop uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+  v_products jsonb;
+  v_lines jsonb;
+begin
+  perform public._need(p_shop, array['owner','manager','cashier','stock-keeper','accountant'],
+    'Your role cannot export data.');
+  v_role := public._my_role(p_shop);
+
+  select coalesce(jsonb_agg(case when v_role = 'owner' then to_jsonb(p)
+                                 else to_jsonb(p) - 'buy_price' end order by p.name), '[]'::jsonb)
+    into v_products
+    from public.products p where p.shop_id = p_shop and p.deleted_at is null;
+
+  select coalesce(jsonb_agg(case when v_role = 'owner' then to_jsonb(i)
+                                 else to_jsonb(i) - 'cost' end order by i.bill_id, i.id), '[]'::jsonb)
+    into v_lines
+    from public.bill_items i join public.bills b on b.id = i.bill_id
+   where b.shop_id = p_shop and b.deleted_at is null;
+
+  return jsonb_build_object('products', v_products, 'bill_items', v_lines);
+end
+$$;
+
+revoke all on function public.owner_export_json(uuid) from public, anon;
+grant execute on function public.owner_export_json(uuid) to authenticated;
