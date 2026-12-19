@@ -1,6 +1,6 @@
 // Store lockdown and Worker store routes (phase 1A). No network: Cloudflare (Turnstile) and Supabase are mocked.
 // The Supabase mock models the database role rules. "lockedDown: false" is the state today (anon can run the
-// five store functions). "lockedDown: true" is the state after supabase/patch-10-lockdown.sql: only service_role may run them.
+// five store functions). "lockedDown: true" is the state after supabase/phase1a/p1a-04-store-lockdown.sql (it supersedes supabase/patch-10-lockdown.sql, CONFLICT 6; the older file is kept): only service_role may run them.
 // Run: node --test tests/worker/store-lockdown.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -217,10 +217,11 @@ test('Turnstile unreachable: zero database calls', async () => {
   } finally { uninstall(); }
 });
 
-test('per-connection order limit hit: the 11th order makes zero database calls', async () => {
+test('per-connection order limit hit: the 11th order from one connection (in one shop) makes zero database calls', async () => {
   install();
   try {
-    for (let i = 0; i < 10; i++) assert.equal((await worker.fetch(orderReq(ip(50)), ENV)).status, 200);
+    // Each order is to a different phone, so only the connection limit (10 an hour per shop) is being tested.
+    for (let i = 0; i < 10; i++) assert.equal((await worker.fetch(orderReq(ip(50), { body: { phone: '900000050' + i } }), ENV)).status, 200);
     const before = db.calls.length;
     const r = await worker.fetch(orderReq(ip(50)), ENV);
     assert.equal(r.status, 400);
@@ -228,11 +229,11 @@ test('per-connection order limit hit: the 11th order makes zero database calls',
   } finally { uninstall(); }
 });
 
-test('per-phone limit (across connections) hit: the 21st order for the same phone and shop makes zero database calls', async () => {
+test('per-phone limit (across connections) hit: the 6th created order for the same phone and shop makes zero database calls', async () => {
   install();
   try {
-    for (let i = 0; i < 10; i++) assert.equal((await worker.fetch(orderReq(ip(60)), ENV)).status, 200);
-    for (let i = 0; i < 10; i++) assert.equal((await worker.fetch(orderReq(ip(61)), ENV)).status, 200);
+    for (let i = 0; i < 3; i++) assert.equal((await worker.fetch(orderReq(ip(60)), ENV)).status, 200);
+    for (let i = 0; i < 2; i++) assert.equal((await worker.fetch(orderReq(ip(61)), ENV)).status, 200);
     const before = db.calls.length;
     const r = await worker.fetch(orderReq(ip(62)), ENV);
     assert.equal(r.status, 400);

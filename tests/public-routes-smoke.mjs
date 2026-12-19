@@ -12,7 +12,7 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const workerModule = await import(path.join(here, '..', 'worker', 'index.mjs'));
 const worker = workerModule.default;
-const { limitAllow, limitReset } = workerModule;
+const { limitCheck, limitReset } = workerModule;
 
 const SECRET = 'ts-secret-test-3c91';
 const SB = 'https://db.example.test';
@@ -57,9 +57,9 @@ const ENV = { TURNSTILE_SECRET_KEY: SECRET, TURNSTILE_SITE_KEY: 'site-public-1',
 const ENV_NO_SECRET = Object.assign({}, ENV, { TURNSTILE_SECRET_KEY: '' });
 const IP = '203.0.113.50';
 
-const orderReq = (ip, token) => new Request('https://bizgrow.example/api/public/order', {
+const orderReq = (ip, token, phone = '9000000001') => new Request('https://bizgrow.example/api/public/order', {
   method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, ip ? { 'CF-Connecting-IP': ip } : {}),
-  body: JSON.stringify({ shop: 'ravi-kirana', name: 'Test Buyer', phone: '9000000001', note: '', items: [{ id: 1, qty: 1 }], turnstile_token: token === undefined ? 'tok-ok' : token }) });
+  body: JSON.stringify({ shop: 'ravi-kirana', name: 'Test Buyer', phone, note: '', items: [{ id: 1, qty: 1 }], turnstile_token: token === undefined ? 'tok-ok' : token }) });
 const trackReq = (ip, token) => new Request('https://bizgrow.example/api/public/track', {
   method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, ip ? { 'CF-Connecting-IP': ip } : {}),
   body: JSON.stringify({ shop: 'ravi-kirana', ref: 'ORD-TEST-1', phone: '9000000001', turnstile_token: token === undefined ? 'tok-ok' : token }) });
@@ -171,13 +171,13 @@ try {
   check('track bot check: unreachable check gives 503 bot_check, no database call', r.status === 503 && dbCalls.length === 0, r.status);
   siteMode = 'pass';
 
-  // In-Worker per-visitor limits (same numbers as the database: 10 orders an hour, 10 tracking tries per 15 minutes)
+  // In-Worker per-visitor limits: 10 orders an hour from one connection (each to a different phone, so the phone limit is not what is tested), 10 tracking tries per 15 minutes
   reset();
   let okCount = 0;
-  for (let i = 0; i < 10; i++) { const rr = await run(orderReq('198.51.100.30', 'tok-ok')); if (rr.status === 200) okCount++; }
+  for (let i = 0; i < 10; i++) { const rr = await run(orderReq('198.51.100.30', 'tok-ok', '900000010' + i)); if (rr.status === 200) okCount++; }
   check('order limit in Worker: 10 orders from one connection are allowed', okCount === 10, okCount);
   const before = dbCalls.length;
-  r = await run(orderReq('198.51.100.30', 'tok-ok'));
+  r = await run(orderReq('198.51.100.30', 'tok-ok', '9000000199'));
   body = await r.json();
   check('order limit in Worker: the 11th is refused (400) and never reaches the database', r.status === 400 && /Too many orders/.test(body.error) && dbCalls.length === before, r.status);
   reset();
@@ -194,11 +194,12 @@ try {
   const t0 = 1000000;
   limitReset();
   let ok2 = true;
-  for (let i = 0; i < 10; i++) ok2 = ok2 && limitAllow('track', 'k1', t0 + i);
-  check('limiter window: 10 in the window allowed, 11th refused', ok2 && limitAllow('track', 'k1', t0 + 10) === false);
-  check('limiter window: after 15 minutes the visitor is allowed again', limitAllow('track', 'k1', t0 + 15 * 60 * 1000 + 1000) === true);
-  check('limiter window: an hour-long order window is separate from tracking', limitAllow('order', 'k1', t0) === true);
-  check('limiter: an unknown route or empty key is refused', limitAllow('nope', 'k1', t0) === false && limitAllow('order', '', t0) === false);
+  const keysOf = (k) => ({ ipshop: k, ip: k + '|all', shop: 'shop-a', phone: 'phone-a' });
+  for (let i = 0; i < 10; i++) ok2 = ok2 && limitCheck('track', keysOf('k1'), t0 + i);
+  check('limiter window: 10 in the window allowed, 11th refused', ok2 && limitCheck('track', keysOf('k1'), t0 + 10) === false);
+  check('limiter window: after 15 minutes the visitor is allowed again', limitCheck('track', keysOf('k1'), t0 + 15 * 60 * 1000 + 1000) === true);
+  check('limiter window: an hour-long order window is separate from tracking', limitCheck('order', keysOf('k1'), t0) === true);
+  check('limiter: an unknown route or empty key is refused', limitCheck('nope', keysOf('k1'), t0) === false && limitCheck('order', Object.assign(keysOf('k1'), { ipshop: '' }), t0) === false);
 
   // Normal paths still reach the newer functions
   reset();
