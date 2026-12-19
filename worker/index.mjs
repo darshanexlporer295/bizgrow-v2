@@ -96,11 +96,15 @@ async function visitorOf(request, env) {
   };
 }
 
-// Phone code for the Worker's per-phone limit: the shop and the digits of the phone, HMAC-ed. Never sent anywhere.
+// The phone digits the database keys on: the last 10 digits, so a leading 0, +91 or spaces give the same number.
+// Matches phase1a/db/INTERFACE.md (phone normalisation).
+function phoneDigits(phone) {
+  return String(phone || '').replace(/\D/g, '').slice(-10);
+}
+// Phone code for the Worker's per-phone limit: the shop and the phone digits, HMAC-ed. Never sent anywhere.
 // A phone with no digits shares one bucket per shop; the database rejects such a phone anyway.
 async function phoneKey(env, shop, phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
-  return hmacHex(clientSecret(env), 'phone|' + shop + '|' + digits);
+  return hmacHex(clientSecret(env), 'phone|' + shop + '|' + phoneDigits(phone));
 }
 
 // Calls one database function with the server key. Returns { res, data }; data is the parsed reply or null.
@@ -160,30 +164,43 @@ async function botGate(request, env, token) {
 }
 
 // The Worker's own limits. Each Worker instance keeps its own counts in memory, so they are a first line only.
-// The database keeps the shared counts (patch-12 and patch-13). See REPORT.md for the proposed shared store.
-// Scopes: ip (the visitor's connection, hashed), phone (shop and phone digits, hashed), shop (the shop slug).
+// The database keeps the shared counts (migration p1a-05) and is the authority; see docs/phase1a/WORKER-INTERFACE.md.
+// Scopes. Every key is built here from the connection address, the shop slug and the phone digits, never from the browser:
+//   ipshop  the connection address (HMAC of the address only, no user agent) within one shop
+//   ip      the same connection address across all shops
+//   shop    the shop slug
+//   phone   the shop and the last 10 phone digits (HMAC)
+// The user agent is not part of any Worker key: the browser controls it, so changing it would reset a limit.
 const HOUR = 60 * 60 * 1000;
 const QUARTER = 15 * 60 * 1000;
 export const RULES = {
   order: [
-    { scope: 'ip', max: 10, windowMs: HOUR },
-    { scope: 'phone', max: 20, windowMs: HOUR },
+    { scope: 'ipshop', max: 10, windowMs: HOUR },
+    { scope: 'ip', max: 30, windowMs: HOUR },
     { scope: 'shop', max: 300, windowMs: HOUR }
   ],
   track: [
-    { scope: 'ip', max: 10, windowMs: QUARTER },
-    { scope: 'phone', max: 20, windowMs: QUARTER },
-    { scope: 'shop', max: 300, windowMs: QUARTER }
+    { scope: 'ipshop', max: 10, windowMs: QUARTER },
+    { scope: 'ip', max: 60, windowMs: QUARTER },
+    { scope: 'shop', max: 300, windowMs: QUARTER },
+    { scope: 'phone', max: 10, windowMs: QUARTER }
   ],
   catalogue: [
     { scope: 'ip', max: 600, windowMs: HOUR }
   ]
 };
+// The order phone rule is different: it is only looked at before the database call and counted after the database
+// has created the order. A refused or failed attempt does not use up the number's quota (same as the database).
+export const ORDER_PHONE_RULE = { scope: 'phone', max: 5, windowMs: HOUR };
 const hits = new Map();
 const KEEP_MS = HOUR;
 
 function sweep(now) {
   for (const [k, v] of hits) { if (!v.length || v[v.length - 1] < now - KEEP_MS) hits.delete(k); }
+}
+
+function inWindow(k, windowMs, now) {
+  return (hits.get(k) || []).filter(t => t > now - windowMs);
 }
 
 // Checks every rule for the route. If all allow it, the attempt is counted in all of them. If any refuses, nothing counts.
@@ -194,7 +211,7 @@ function checkRules(route, rules, keys, now) {
     const key = keys[rule.scope];
     if (!key) return false;
     const k = route + ':' + rule.scope + ':' + key;
-    const list = (hits.get(k) || []).filter(t => t > now - rule.windowMs);
+    const list = inWindow(k, rule.windowMs, now);
     if (list.length >= rule.max) return false;
     plan.push({ k, list });
   }
@@ -203,12 +220,21 @@ function checkRules(route, rules, keys, now) {
   return true;
 }
 
-// Route limit with the connection scope only (kept for the tests and simple use).
-export function limitAllow(route, key, now) {
-  const rules = (RULES[route] || []).filter(r => r.scope === 'ip');
-  return checkRules(route, rules, { ip: key }, now);
+// Looks at one rule without counting. True while the key is under the rule's maximum.
+export function limitPeek(route, rule, key, now) {
+  if (!key) return false;
+  return inWindow(route + ':' + rule.scope + ':' + key, rule.windowMs, now).length < rule.max;
 }
-// Full limit for a route: every scope the route has. keys = { ip, phone, shop }.
+// Counts one attempt against one rule (used after the database has created the order).
+export function limitCount(route, rule, key, now) {
+  if (!key) return;
+  const k = route + ':' + rule.scope + ':' + key;
+  const list = inWindow(k, rule.windowMs, now);
+  list.push(now);
+  hits.set(k, list);
+  if (hits.size > 5000) sweep(now);
+}
+// Full limit for a route: every scope the route has. keys = { ipshop, ip, shop, phone } as the route needs them.
 export function limitCheck(route, keys, now) {
   return checkRules(route, RULES[route], keys || {}, now);
 }
@@ -259,6 +285,21 @@ async function readObject(request) {
   return { body };
 }
 
+// The Worker's limit keys for a visitor and shop. Built from the connection address only (see RULES).
+function visitorKeys(visitor, shop) {
+  return { ipshop: visitor.ipKey + '|' + shop, ip: visitor.ipKey, shop };
+}
+// One stable reply for each limited case, whether the Worker or the database refused. The browser reads limited.
+const LIMITED_ORDER = 'Too many orders for now. Please wait a while, or call the shop.';
+const LIMITED_TRACK = 'Too many tries for now. Please wait a few minutes and try again, or call the shop.';
+function limitedOrder() { return json(400, { ok: false, limited: true, error: LIMITED_ORDER }); }
+function limitedTrack() { return json(200, { ok: false, limited: true, error: LIMITED_TRACK }); }
+// The database raises the order limit as P0001 with a message that starts "Too many orders from".
+function isDbOrderLimit(r) {
+  const msg = r.data && typeof r.data.message === 'string' ? r.data.message : '';
+  return !r.res.ok && !!(r.data && r.data.code === 'P0001') && msg.indexOf('Too many orders from ') === 0;
+}
+
 // Only the fields the database needs. Anything else the browser sends (a price, a client key) is dropped here.
 function orderItems(items) {
   return items.map(it => ({
@@ -288,9 +329,11 @@ async function placeOrder(request, env) {
     return json(503, { ok: false, code: 'unavailable', error: PAUSED });
   }
   const shop = txt(body.shop);
-  const keys = { ip: visitor.ipKey, phone: await phoneKey(env, shop, body.phone), shop };
-  if (!limitCheck('order', keys, Date.now())) {
-    return json(400, { ok: false, error: 'Too many orders from you for now. Please wait a while, or call the shop.' });
+  const phone = await phoneKey(env, shop, body.phone);
+  const now = Date.now();
+  // Connection and shop limits count this attempt. The phone is only looked at here (see ORDER_PHONE_RULE).
+  if (!limitCheck('order', visitorKeys(visitor, shop), now) || !limitPeek('order', ORDER_PHONE_RULE, phone, now)) {
+    return limitedOrder();
   }
   const args = {
     p_slug: shop, p_name: txt(body.name), p_phone: txt(body.phone), p_note: txt(body.note),
@@ -307,7 +350,10 @@ async function placeOrder(request, env) {
     console.error('place_store_order_for_client is missing or not allowed: check supabase run order');
     return json(503, { ok: false, code: 'unavailable', error: PAUSED });
   }
+  if (isDbOrderLimit(r)) return limitedOrder();
   if (!r.res.ok) return json(400, { ok: false, error: dbError(r) });
+  // Only a created order uses up the number's quota. The database's own message and reply are not passed on.
+  if (r.data && r.data.ok === true) limitCount('order', ORDER_PHONE_RULE, phone, Date.now());
   return json(200, r.data || { ok: false, error: GENERIC_ERROR });
 }
 
@@ -332,10 +378,9 @@ async function trackOrder(request, env) {
     return json(503, { ok: false, code: 'unavailable', error: PAUSED });
   }
   const shop = txt(body.shop);
-  const keys = { ip: visitor.ipKey, phone: await phoneKey(env, shop, body.phone), shop };
-  if (!limitCheck('track', keys, Date.now())) {
-    return json(200, { ok: false, limited: true, error: 'Too many tries for now. Please wait a few minutes and try again, or call the shop.' });
-  }
+  // Every try that gets this far counts against the phone, as the database counts every try it sees.
+  const keys = Object.assign(visitorKeys(visitor, shop), { phone: await phoneKey(env, shop, body.phone) });
+  if (!limitCheck('track', keys, Date.now())) return limitedTrack();
   const args = { p_slug: shop, p_ref: txt(body.ref), p_phone: txt(body.phone), p_client_key: visitor.key };
   let r;
   try {
@@ -347,6 +392,8 @@ async function trackOrder(request, env) {
     console.error('track_store_order_for_client is missing or not allowed: check supabase run order');
     return json(503, { ok: false, code: 'unavailable', error: PAUSED });
   }
+  // The database's limited reply (its own key name and text) is mapped to the one shape the browser reads.
+  if (r.res.ok && r.data && r.data.limited === true) return limitedTrack();
   if (!r.res.ok) return json(400, { ok: false, error: dbError(r) });
   return json(200, r.data || { ok: false, error: GENERIC_ERROR });
 }
