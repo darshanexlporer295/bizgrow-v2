@@ -149,8 +149,8 @@ function record(name, probe) {
   let p = {};
   try { p = typeof probe === 'string' ? JSON.parse(probe) : (probe || {}); } catch (e) { p = { error: String(probe).slice(0, 120) }; }
   const ok = !p.error && !p.ran && !p.imgs && !p.svgs && !p.jsLinks && !p.injectedScripts && p.shown;
-  // A page that did not render the payload at all is not checked: it is reported, not passed.
-  if (!ok && !p.error && !p.shown && !p.ran && !p.imgs && !p.svgs && !p.jsLinks && !p.injectedScripts) { notExercised++; console.log('NOT EXERCISED ' + name + ' (payload text never rendered; page root ' + p.app + ' chars; visible: ' + String(p.snip).slice(0, 140) + ')'); return; }
+  // A page that did not render the payload at all is NOT EXERCISED. That counts as a failure: the check did not run, so it cannot pass.
+  if (!ok && !p.error && !p.shown && !p.ran && !p.imgs && !p.svgs && !p.jsLinks && !p.injectedScripts) { notExercised++; console.log('NOT EXERCISED ' + name + ' (payload text never rendered; page root ' + p.app + ' chars; visible: ' + String(p.snip).slice(0, 140) + ') - counted as a FAIL'); results.push({ name, ok: false, p }); return; }
   results.push({ name, ok, p });
   console.log((ok ? 'PASS ' : 'FAIL ') + name + ' ' + JSON.stringify(p));
 }
