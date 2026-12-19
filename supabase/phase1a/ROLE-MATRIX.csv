@@ -1,0 +1,9 @@
+action,owner,manager,cashier,stock-keeper,accountant,label
+create_sale,allowed,allowed,allowed,refused,refused,SQL role simulation not real PostgREST
+edit_sale_lines (payment/discount/note/lines),allowed,allowed,refused,refused,refused,SQL role simulation not real PostgREST
+read cost (owner_product_costs / owner_bill_item_costs),allowed,refused,refused,refused,refused,SQL role simulation not real PostgREST
+direct SELECT on products.buy_price or bill_items.cost,refused,refused,refused,refused,refused,column privilege check (all roles)
+write stock item (upsert_product name/price/stock),allowed,allowed,refused,allowed,refused,SQL role simulation not real PostgREST
+write cost (upsert_product cost),allowed,ignored (stored cost kept),refused (no stock write),allowed,refused (no stock write),SQL role simulation not real PostgREST
+owner_export_json (cost keys),cost keys included,allowed without cost keys,allowed without cost keys,allowed without cost keys,allowed without cost keys,SQL role simulation not real PostgREST
+day_summary profit key,returned,not returned,not returned,not returned,not returned,SQL role simulation not real PostgREST
