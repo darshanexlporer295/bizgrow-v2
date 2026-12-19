@@ -1,10 +1,13 @@
--- Phase 1A migration 06: grants hygiene.
+-- Phase 1A migration p1a-06: grants hygiene (COMMON.md decision 6).
 -- anon: no table, sequence or function rights at all (the app reads tables only when signed in).
 -- authenticated: keeps SELECT/INSERT/UPDATE/DELETE on tables (RLS guards them); loses TRUNCATE, TRIGGER,
--- REFERENCES and MAINTAIN, which RLS cannot guard (TRUNCATE bypasses RLS).
--- Plan, billing, promo, admin and voice functions: closed to PUBLIC, anon and authenticated.
--- Proof of no code use: grep of v2/ and worker/ finds none of these names as calls (only the word "promotion").
--- Default privileges for role postgres are changed too, so new objects do not get the broad grants again.
+--   REFERENCES and MAINTAIN, which RLS cannot guard (TRUNCATE bypasses RLS).
+-- Plan, billing, promo, admin and voice functions and _sync_shop_plan: closed to PUBLIC, anon and authenticated.
+-- Default privileges for role postgres altered so new objects do not reopen anon.
+-- Depends on: p1a-04 (store functions already service_role only). Does not touch p1a-05 functions.
+-- Verify: verify-p1a-06.sql (select only). Rollback: rollback-p1a-06.sql (generated).
+-- Expected result: verify-p1a-06 every row PASS; scripts/check-grants.mjs reports zero violations.
+-- Stop condition: any FAIL in verify-p1a-06, or check-grants reports a violation. Do not apply p1a-07 until fixed.
 begin;
 
 revoke all on all tables in schema public from anon;

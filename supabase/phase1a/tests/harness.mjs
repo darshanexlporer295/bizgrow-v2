@@ -32,15 +32,15 @@ export const FIXTURE = path.join(HERE, 'fixture.sql');
 export const STUB = path.join(HERE, 'stub-live-only.sql');
 
 export const MIGRATIONS = {
-  3: '03-plan-guard-staged-disable.sql',
-  4: '04-store-lockdown.sql',
-  5: '05-store-shop-phone-limits.sql',
-  6: '06-grants-hygiene.sql',
-  7: '07-rls-auto-enable-revoke.sql',
+  3: 'p1a-03-plan-guard-staged-disable.sql',
+  4: 'p1a-04-store-lockdown.sql',
+  5: 'p1a-05-store-shop-phone-limits.sql',
+  6: 'p1a-06-grants-hygiene.sql',
+  7: 'p1a-07-rls-auto-enable-revoke.sql',
 };
 export const migPath = (n) => path.join(PH1A, MIGRATIONS[n]);
-export const verifyPath = (n) => path.join(PH1A, `verify-0${n}.sql`);
-export const rollbackPath = (n) => path.join(PH1A, `rollback-0${n}.sql`);
+export const verifyPath = (n) => path.join(PH1A, `verify-p1a-0${n}.sql`);
+export const rollbackPath = (n) => path.join(PH1A, `rollback-p1a-0${n}.sql`);
 
 // Live-equivalent database (no test fixture).
 export async function baseline() {
@@ -65,11 +65,25 @@ export async function testDb() {
 
 export async function applyFile(db, file) { await db.exec(read(file)); }
 
-// Apply migrations in order; each verify file must pass (it raises on failure).
+// Verify files are select only. They run inside a READ ONLY transaction, so a write would fail as well.
+// Every row must say PASS; any other result (or no rows) throws.
+export async function verify(db, n) {
+  await db.exec('begin read only');
+  let rows;
+  try { rows = (await db.query(read(verifyPath(n)))).rows; }
+  finally { await db.exec('rollback'); }
+  const fails = rows.filter((r) => r.result !== 'PASS');
+  if (!rows.length || fails.length) {
+    throw new Error(`verify-p1a-0${n} FAIL: ` + (fails.map((r) => `${r.check_name} (${r.evidence})`).join('; ') || 'no rows'));
+  }
+  return rows;
+}
+
+// Apply migrations in order; each verify must pass.
 export async function migrate(db, ns) {
   for (const n of ns) {
     await applyFile(db, migPath(n));
-    await applyFile(db, verifyPath(n));
+    await verify(db, n);
   }
   return db;
 }

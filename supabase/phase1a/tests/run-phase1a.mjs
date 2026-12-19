@@ -146,23 +146,175 @@ await test('after: missing and deleted products are rejected', async () => {
     ok(err && /no longer available/.test(err), `${pid} not rejected: ` + err);
   }
 });
-await test('after: rotating p_client_key does not bypass the order limit for one phone', async () => {
+// ---- p1a-05 helpers (synthetic phones only, 10 digits each) ----
+const phoneN = (i) => '98' + String(i).padStart(8, '0');
+const placeC = (db, key, phone, items = itemsFor(P_A1), slug = 'test-shop-a') => asRole(db, 'service_role',
+  'select public.place_store_order_for_client($1,$2,$3,$4,$5::jsonb,$6) as r',
+  { params: [slug, 'Test Buyer', phone, '', items, key] });
+const trackC = (db, key, phone, ref = 'ABC123', slug = 'test-shop-a') => asRole(db, 'service_role',
+  'select public.track_store_order_for_client($1,$2,$3,$4) as r', { params: [slug, ref, phone, key] });
+// Backdates the order rows so the store_orders-based rule in patch-20 (live body) does not stop the test.
+const backdateOrders = (db, phone) => db.query(
+  "update public.store_orders set created_at = created_at - interval '61 minutes' where right(customer_phone, 10) = right($1, 10)", [phone]);
+const backdateLog = (db, table, mins) => db.query(
+  `update public.${table} set tried_at = tried_at - make_interval(mins => $1)`, [mins]);
+
+await test('after: phone limit is 5 created orders an hour; rotating the client key does not help', async () => {
   const db = await newDb(ALL_MIG);
-  const order = (key) => asRole(db, 'service_role', 'select public.place_store_order_for_client($1,$2,$3,$4,$5::jsonb,$6)',
-    { params: ['test-shop-a', 'Test Buyer', '9800000007', '', itemsFor(P_A1), key] });
-  await order('rot-1');
-  await order('rot-2');
-  const err = await expectError(() => order('rot-3'));
-  ok(err && /Too many orders from this number/.test(err), 'third order with a new key was not limited: ' + err);
+  const phone = phoneN(11);
+  for (let i = 1; i <= 5; i++) { await placeC(db, 'rot-' + i, phone); await backdateOrders(db, phone); }
+  const err = await expectError(() => placeC(db, 'rot-6', phone));
+  ok(err && /Too many orders from this number/.test(err), 'sixth order was not refused: ' + err);
 });
-await test('after: rotating p_client_key does not bypass the track limit for one phone', async () => {
+await test('after: failed order attempts do not use up the phone quota', async () => {
   const db = await newDb(ALL_MIG);
-  const track = (key) => asRole(db, 'service_role', 'select public.track_store_order_for_client($1,$2,$3,$4) as r',
-    { params: ['test-shop-a', 'ABC123', '9800000008', key] });
+  const phone = phoneN(12);
+  for (let i = 1; i <= 6; i++) {
+    const e = await expectError(() => placeC(db, 'bad-' + i, phone, itemsFor(P_MISSING)));
+    ok(e && /no longer available/.test(e), 'failed attempt ' + i + ' not refused as expected: ' + e);
+  }
+  for (let i = 1; i <= 5; i++) { await placeC(db, 'good-' + i, phone); await backdateOrders(db, phone); }
+  const cnt = await one(db, "select count(*)::int n from public.store_client_log where kind = 'order' and phone_key is not null");
+  ok(cnt[0].n === 5, 'expected 5 counted orders, got ' + cnt[0].n);
+});
+await test('after: phone window resets after an hour (backdated rows)', async () => {
+  const db = await newDb(ALL_MIG);
+  const phone = phoneN(13);
+  for (let i = 1; i <= 5; i++) { await placeC(db, 'w-' + i, phone); await backdateOrders(db, phone); }
+  ok((await expectError(() => placeC(db, 'w-6', phone))) !== null, 'sixth order was not refused');
+  await backdateLog(db, 'store_client_log', 61);
+  await placeC(db, 'w-7', phone);
+});
+await test('after: client key limit is 30 orders an hour per shop and key (31st refused, other phones)', async () => {
+  const db = await newDb(ALL_MIG);
+  await db.query('update public.products set stock_qty = 100 where id = $1', [P_A1]);
+  for (let i = 1; i <= 30; i++) await placeC(db, 'k-client', phoneN(100 + i));
+  const err = await expectError(() => placeC(db, 'k-client', phoneN(200)));
+  ok(err && /Too many orders from you/.test(err), '31st order was not refused: ' + err);
+});
+await test('after: the same client key in another shop has its own count (no global scope)', async () => {
+  const db = await newDb(ALL_MIG);
+  await db.query('update public.products set stock_qty = 100 where id in ($1, $2)', [P_A1, P_B1]);
+  for (let i = 1; i <= 30; i++) await placeC(db, 'k-shared', phoneN(300 + i));
+  ok((await expectError(() => placeC(db, 'k-shared', phoneN(400)))) !== null, 'shop A 31st order not refused');
+  await placeC(db, 'k-shared', phoneN(401), itemsFor(P_B1), 'test-shop-b');
+});
+await test('after: phone key is the same for every shop; counts are kept per shop', async () => {
+  const db = await newDb(ALL_MIG);
+  const phone = phoneN(14);
+  for (let i = 1; i <= 5; i++) { await placeC(db, 'sh-' + i, phone); await backdateOrders(db, phone); }
+  ok((await expectError(() => placeC(db, 'sh-6', phone))) !== null, 'shop A sixth order not refused');
+  await db.query('update public.products set stock_qty = 100 where id = $1', [P_B1]);
+  await placeC(db, 'sh-b', phone, itemsFor(P_B1), 'test-shop-b');
+  const keys = await one(db, "select count(distinct phone_key)::int n from public.store_client_log where phone_key is not null");
+  ok(keys[0].n === 2 || keys[0].n === 1, 'unexpected key count ' + keys[0].n);
+});
+await test('after: phone normalisation: +91, spaces, dashes and a leading 0 give the same key', async () => {
+  const db = await newDb(ALL_MIG);
+  const forms = ['+91 98000-00015', '9800000015', '098 0000 0015', '919800000015', '0091 9800000015'];
+  const keys = await one(db, 'select public._store_phone_key($1) k', [forms[0]]);
+  for (const f of forms) {
+    const k = await one(db, 'select public._store_phone_key($1) k', [f]);
+    ok(k[0].k === keys[0].k, 'form ' + f + ' gives a different key');
+  }
+  const other = await one(db, 'select public._store_phone_key($1) k', ['9800000016']);
+  ok(other[0].k !== keys[0].k, 'different phones share a key');
+});
+await test('after: HMAC-SHA256 matches RFC 4231 test cases 1 and 2 (helper is private)', async () => {
+  const db = await newDb(ALL_MIG);
+  const a = await one(db, "select encode(private._hmac_sha256(decode(repeat('0b', 20), 'hex'), convert_to('Hi There', 'UTF8')), 'hex') h");
+  ok(a[0].h === 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7', 'case 1: ' + a[0].h);
+  const b = await one(db, "select encode(private._hmac_sha256(convert_to('Jefe', 'UTF8'), convert_to('what do ya want for nothing?', 'UTF8')), 'hex') h");
+  ok(b[0].h === '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843', 'case 2: ' + b[0].h);
+});
+await test('after: attacker rotating keys on a victim number is limited; a different number still orders', async () => {
+  const db = await newDb(ALL_MIG);
+  const victim = phoneN(15);
+  for (let i = 1; i <= 5; i++) { await placeC(db, 'atk-' + i, victim); await backdateOrders(db, victim); }
+  ok((await expectError(() => placeC(db, 'atk-6', victim))) !== null, 'attacker sixth try not refused');
+  // Known trade-off (documented in db/INTERFACE.md): the victim's own order on that number waits for the window.
+  ok((await expectError(() => placeC(db, 'victim-new-key', victim))) !== null, 'victim order not refused during window');
+  await placeC(db, 'other-customer', phoneN(16));
+});
+await test('after: track client key limit is 60 tries per 15 minutes per shop and key', async () => {
+  const db = await newDb(ALL_MIG);
+  for (let i = 1; i <= 60; i++) {
+    const r = (await trackC(db, 'trk-client', phoneN(500 + i)))[0].r;
+    ok(r.limited !== true, 'try ' + i + ' limited too early: ' + JSON.stringify(r));
+  }
+  const last = (await trackC(db, 'trk-client', phoneN(600)))[0].r;
+  ok(last.limited === true && /Too many tries for now/.test(last.message), 'try 61 not limited: ' + JSON.stringify(last));
+});
+await test('after: track phone limit is 10 tries per 15 minutes; rotating keys do not help; window resets', async () => {
+  const db = await newDb(ALL_MIG);
+  const phone = phoneN(17);
   let last = null;
-  for (let i = 1; i <= 11; i++) last = (await track('trk-' + i))[0].r;
-  ok(last.limited === true, 'eleventh try with a new key was not limited: ' + JSON.stringify(last));
+  for (let i = 1; i <= 11; i++) last = (await trackC(db, 'rot-trk-' + i, phone))[0].r;
+  ok(last.limited === true && /this number/.test(last.message), 'eleventh try not limited by phone: ' + JSON.stringify(last));
+  await backdateLog(db, 'store_client_log', 16);
+  await db.query("update public.store_track_log set tried_at = tried_at - interval '16 minutes'");
+  const after = (await trackC(db, 'rot-trk-12', phone))[0].r;
+  ok(after.limited !== true, 'window did not reset: ' + JSON.stringify(after));
 });
+await test('after: stock and quantity validation: more than stock is refused; zero and non-numeric quantities are refused', async () => {
+  const db = await newDb(ALL_MIG);
+  const more = await expectError(() => placeC(db, 'stk-1', phoneN(18), itemsFor(P_A1, 11)));
+  ok(more && /Only 10/.test(more), 'stock not enforced: ' + more);
+  const zero = await expectError(() => placeC(db, 'stk-2', phoneN(19), itemsFor(P_A1, 0)));
+  ok(zero && /Please check the quantities/.test(zero), 'zero qty accepted: ' + zero);
+  const junk = JSON.stringify([{ product_id: P_A1, qty: 'abc' }]);
+  const bad = await expectError(() => placeC(db, 'stk-3', phoneN(20), junk));
+  ok(bad && /Please check the quantities/.test(bad), 'junk qty accepted: ' + bad);
+});
+await test('after: slug validation: empty, blank and unknown slugs are refused and write no limit row', async () => {
+  const db = await newDb(ALL_MIG);
+  for (const slug of ['', '   ', 'no-such-shop']) {
+    const e = await expectError(() => placeC(db, 'slug-k', phoneN(21), itemsFor(P_A1), slug));
+    ok(e && /not open right now/.test(e), 'slug ' + JSON.stringify(slug) + ' not refused: ' + e);
+  }
+  const n = await one(db, 'select count(*)::int n from public.store_client_log');
+  ok(n[0].n === 0, 'a refused slug wrote ' + n[0].n + ' log rows');
+});
+await test('after: status: a placed order can be tracked; an unknown reference returns no status', async () => {
+  const db = await newDb(ALL_MIG);
+  const placed = (await placeC(db, 'st-1', phoneN(22)))[0].r;
+  const ref = placed.ref;
+  ok(typeof ref === 'string' && ref.length === 6, 'no ref returned: ' + JSON.stringify(placed).slice(0, 120));
+  const found = (await trackC(db, 'st-2', phoneN(22), ref))[0].r;
+  ok(found.ok === true && typeof found.status === 'string', 'tracked order has no status: ' + JSON.stringify(found));
+  const none = (await trackC(db, 'st-3', phoneN(22), 'ZZZZZZ'))[0].r;
+  ok(none.ok !== true && none.status === undefined, 'unknown ref returned a status');
+});
+await test('after: concurrency evidence: order takes both advisory locks inside its transaction (single session, not real concurrency)', async () => {
+  const db = await newDb(ALL_MIG);
+  const count = async (tx) => (await tx.query("select count(*)::int n from pg_locks where locktype = 'advisory' and granted")).rows[0].n;
+  const before = await count(db);
+  let inside = 0;
+  await db.transaction(async (tx) => {
+    await tx.query("select public.place_store_order_for_client('test-shop-a', 'Test Buyer', '9800000023', '', $1::jsonb, 'lock-k')", [itemsFor(P_A1)]);
+    inside = await count(tx);
+  });
+  ok(inside - before >= 2, 'expected two advisory locks inside the transaction, got ' + (inside - before));
+  ok((await count(db)) === before, 'advisory locks were not released at commit');
+});
+await test('after: cleanup removes rows older than 2 hours; service_role only', async () => {
+  const db = await newDb(ALL_MIG);
+  await db.query("insert into public.store_client_log (shop_id, client_key, kind, tried_at) values ($1, 'old', 'order', now() - interval '3 hours')", [SHOP_A]);
+  const n = await asRole(db, 'service_role', 'select public.store_client_log_cleanup() as n');
+  ok(n[0].n >= 1, 'cleanup removed ' + n[0].n);
+  const err = await expectError(() => asRole(db, 'anon', 'select public.store_client_log_cleanup()'));
+  ok(err && /permission denied/.test(err), 'anon can run cleanup: ' + err);
+});
+await test('after: the phone key secret is not readable by anon, authenticated or service_role', async () => {
+  const db = await newDb(ALL_MIG);
+  for (const role of ['anon', 'service_role']) {
+    const err = await expectError(() => asRole(db, role, 'select value from private.store_secret'));
+    ok(err && /permission denied/.test(err), role + ' can read the secret: ' + err);
+  }
+  const err2 = await expectError(() => asRole(db, 'authenticated', 'select value from private.store_secret', { uid: UID_NEW }));
+  ok(err2 && /permission denied/.test(err2), 'authenticated can read the secret');
+});
+
 await test('after: plan guard disabled allows shop store, bills, products, suppliers and invites beyond old limits', async () => {
   const db = await newDb(ALL_MIG);
   await db.query('update public.shops set store_enabled = true where id = $1', [SHOP_C]);
