@@ -11,10 +11,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CHECK = path.join(HERE, '..', 'scripts', 'check-grants.mjs');
 const P1A = path.join(HERE, '..');
-const M1 = path.join(P1A, '01-create-sale-server-price.sql');
-const M2 = path.join(P1A, '02-cost-owner-only.sql');
-const R1 = path.join(P1A, 'rollback', '01-create-sale-server-price.rollback.sql');
-const R2 = path.join(P1A, 'rollback', '02-cost-owner-only.rollback.sql');
+const M1 = path.join(P1A, 'p1a-01-create-sale-server-price.sql');
+const M2 = path.join(P1A, 'p1a-02-cost-owner-only.sql');
+const R1 = path.join(P1A, 'rollback', 'rollback-p1a-01.sql');
+const R2 = path.join(P1A, 'rollback', 'rollback-p1a-02.sql');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'p1a-rb-'));
 
 function snap(name, extra) {

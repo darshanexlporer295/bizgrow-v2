@@ -13,7 +13,7 @@ function rec(name, ok, detail) { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}$
 
 const db = await baseline({ extra: [
   path.join(T, 'tests/rls-auto-enable-stub.sql'), path.join(T, 'tests/fixture.sql'),
-  path.join(T, '01-create-sale-server-price.sql'), path.join(T, '02-cost-owner-only.sql')] });
+  path.join(T, 'p1a-01-create-sale-server-price.sql'), path.join(T, 'p1a-02-cost-owner-only.sql')] });
 
 const PRODUCT_COLS = 'id,shop_id,name,sku,category,unit,sell_price,stock_qty,low_stock_at,gst_rate,hsn,quick,deleted_at,created_at';
 const BILL_LINES = 'bills?select=product_id,name,rate,qty';

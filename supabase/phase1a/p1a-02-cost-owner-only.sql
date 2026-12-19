@@ -9,7 +9,7 @@
 --  3. New owner-only functions: owner_product_costs(p_shop), owner_bill_item_costs(p_shop, p_from, p_to).
 --  4. day_summary: the 'profit' key is only returned to the owner. Body copied from patch-03.sql;
 --     only the profit lines and the final return change.
--- Rollback: rollback/02-cost-owner-only.rollback.sql (restores grants and the patch-03 day_summary text).
+-- Rollback: rollback/rollback-p1a-02.sql (restores grants and the patch-03 day_summary text).
 
 -- 1. Column-level read rights.
 do $$

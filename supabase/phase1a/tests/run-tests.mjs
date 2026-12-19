@@ -109,7 +109,7 @@ SUITES.before = { files: [STUB, FIXTURE], async run(t) {
 } };
 
 // ---------- suite 01: create_sale uses the database sell price ----------
-SUITES['01-create-sale'] = { files: [STUB, FIXTURE, mig('01-create-sale-server-price.sql')], async run(t) {
+SUITES['01-create-sale'] = { files: [STUB, FIXTURE, mig('p1a-01-create-sale-server-price.sql')], async run(t) {
   await t.mustPass('owner: sale with browser price 1 uses sell price 100 (total 200)', 'authenticated', U.ownerA,
     SALE, saleArgs([{ product_id: RICE, name: 'Rice', qty: 2, price: 1 }]));
   await t.expectEq('owner: bill total is 200 (not 2)', 'authenticated', U.ownerA,
@@ -170,7 +170,7 @@ SUITES['01-create-sale'] = { files: [STUB, FIXTURE, mig('01-create-sale-server-p
 } };
 
 // ---------- suite 02: cost and profit are owner-only ----------
-SUITES['02-cost-owner-only'] = { files: [STUB, FIXTURE, mig('01-create-sale-server-price.sql'), mig('02-cost-owner-only.sql')], async run(t) {
+SUITES['02-cost-owner-only'] = { files: [STUB, FIXTURE, mig('p1a-01-create-sale-server-price.sql'), mig('p1a-02-cost-owner-only.sql')], async run(t) {
   // Sentinel costs (unusual values) so the leak checks can look for them: rice 61.25, oil 137.5.
   await t.mustPass('setup: owner sets sentinel cost on rice (61.25)', 'authenticated', U.ownerA,
     `select public.upsert_product($1::uuid, $2::uuid, 'Test Rice 1kg', null, 'pc', 61.25, 100, 10, 2, null, 0, null, false, false)`, [SHOP_A, RICE]);
