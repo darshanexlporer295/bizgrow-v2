@@ -125,9 +125,23 @@
     };
   }
 
-  function mapProduct(p) {
+  // buy_price is owner-only in the database (column grants), so product reads list columns explicitly and never use *.
+  var PRODUCT_COLS = 'id,shop_id,name,sku,category,unit,sell_price,stock_qty,low_stock_at,gst_rate,hsn,quick,deleted_at,created_at';
+  // costs is a map of product id to the owner's cost price, or null when the caller is not the owner.
+  function mapProduct(p, costs) {
     return { id: p.id, name: p.name || '', sku: p.sku || '', category: p.category || 'General', unit: p.unit || 'pc',
-      price: +p.sell_price || 0, cost: +p.buy_price || 0, stock: +p.stock_qty || 0, reorder: +p.low_stock_at || 0, deleted_at: null };
+      price: +p.sell_price || 0, cost: costs ? num(costs[p.id]) : null, stock: +p.stock_qty || 0, reorder: +p.low_stock_at || 0, deleted_at: null };
+  }
+  // Owner-only reads. The database refuses them for anyone else; then the screens just show no cost or profit.
+  async function ownerRows(name, args) {
+    try { return (await rpc(name, args)) || null; } catch (e) { return null; }
+  }
+  async function ownerCosts(shopId) {
+    var rows = await ownerRows('owner_product_costs', { p_shop: shopId });
+    if (!rows) return null;
+    var m = {};
+    rows.forEach(function (r) { m[r.product_id] = num(r.cost); });
+    return m;
   }
 
   function emptyDay() { return { sales: 0, bills: 0, expenses: 0, profit: 0, collected: 0 }; }
@@ -175,7 +189,8 @@
     return rpc('upsert_product', {
       p_shop: shopId, p_id: id || null, p_name: name,
       p_category: pick('category', e.category) || 'General', p_unit: pick('unit', e.unit) || 'pc',
-      p_buy: num(pick('cost', e.buy_price)), p_sell: num(pick('price', e.sell_price)),
+      // null means "keep the stored cost" (update) or "0" (new item). Non-owners' cost input is ignored by the database.
+      p_buy: b.cost !== undefined ? num(b.cost) : null, p_sell: num(pick('price', e.sell_price)),
       p_stock: num(pick('stock', e.stock_qty)), p_reorder: num(pick('reorder', e.low_stock_at)),
       p_sku: pick('sku', e.sku) || null, p_gst: num(e.gst_rate), p_hsn: e.hsn || null, p_quick: !!e.quick,
       p_stock_override: !!b.stock_override
@@ -224,8 +239,9 @@
     // Items (products)
     if (path === '/products') {
       if (method === 'GET') {
-        rows = await q(sb.from('products').select('*').is('deleted_at', null).order('name'));
-        return reply(200, { items: rows.map(mapProduct) });
+        rows = await q(sb.from('products').select(PRODUCT_COLS).is('deleted_at', null).order('name'));
+        var pc = owner ? await ownerCosts(shopId) : null;
+        return reply(200, { items: rows.map(function (p) { return mapProduct(p, pc); }) });
       }
       if (method === 'POST') { need(b.name, 'Item name is needed'); return reply(200, { id: await productWrite(shopId, null, b, null) }); }
     }
@@ -233,7 +249,7 @@
     if (mm) {
       id = mm[1]; sub = mm[2] || '';
       if (sub === '' && method === 'PUT') {
-        cur = await q(sb.from('products').select('*').eq('id', id).maybeSingle());
+        cur = await q(sb.from('products').select(PRODUCT_COLS).eq('id', id).maybeSingle());
         need(cur, 'That item was not found.');
         await productWrite(shopId, id, b, cur);
         return OK();
@@ -335,10 +351,11 @@
     if (mm) {
       id = mm[1];
       if (method === 'GET') {
-        cur = await q(sb.from('bills').select(SALE_COLS + ',bill_items(product_id,name,rate,cost,qty)').eq('id', id).maybeSingle());
+        cur = await q(sb.from('bills').select(SALE_COLS + ',bill_items(product_id,name,rate,qty)').eq('id', id).maybeSingle());
         need(cur, 'That bill was not found.');
         var so = saleOut(cur);
-        var lines = (cur.bill_items || []).map(function (i) { return { product_id: i.product_id || null, name: i.name || '', price: num(i.rate), cost: num(i.cost), qty: num(i.qty) }; });
+        // Line cost is not sent: it is owner-only in the database and the screens do not show it.
+        var lines = (cur.bill_items || []).map(function (i) { return { product_id: i.product_id || null, name: i.name || '', price: num(i.rate), qty: num(i.qty) }; });
         // The screens read the bill header either at the top level or under "sale", so both are sent.
         return reply(200, Object.assign({}, so, { items: lines, sale: Object.assign({}, so, { items: lines }) }));
       }
@@ -429,8 +446,9 @@
 
     // Dashboard, reports and the day's summaries
     if (path === '/dashboard' && method === 'GET') {
-      rows = await q(sb.from('products').select('*').is('deleted_at', null));
-      var items = rows.map(mapProduct), up = await rpc('shop_udhar', { p_shop: shopId }), yest = addDays(today, -1);
+      rows = await q(sb.from('products').select(PRODUCT_COLS).is('deleted_at', null));
+      var dc = owner ? await ownerCosts(shopId) : null;
+      var items = rows.map(function (p) { return mapProduct(p, dc); }), up = await rpc('shop_udhar', { p_shop: shopId }), yest = addDays(today, -1);
       var tasksDue = await countOf(sb.from('tasks').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('done', false).lte('due_on', today));
       var dash = { today: { sales: null, bills: 0, expenses: null, profit: null, collected: null }, yesterday: { sales: null, bills: 0 },
         udhar: { total: null, people: (up.people || []).length }, low_stock: items.filter(function (p) { return p.reorder > 0 && p.stock <= p.reorder; }),
@@ -450,20 +468,21 @@
       moneyOnly();
       var days = Math.max(1, Math.min(366, parseInt((qs && qs.get('days')) || '7', 10) || 7));
       var rFrom = addDays(today, -(days - 1));
-      var bl = await q(sb.from('bills').select('total,sale_date,bill_items(name,amount,cost,qty)').is('deleted_at', null).gte('sale_date', rFrom).lte('sale_date', today));
+      var bl = await q(sb.from('bills').select('total,sale_date,bill_items(name,amount,qty)').is('deleted_at', null).gte('sale_date', rFrom).lte('sale_date', today));
       var ex = await q(sb.from('expenses').select('amount,category').is('deleted_at', null).gte('spent_on', rFrom).lte('spent_on', today));
       var rev = 0, cost = 0, expT = 0, byDay = {}, byName = {}, byCat = {};
+      // Cost of items comes from the owner-only function, so profit is only worked out for the owner.
+      var lineCosts = owner ? await ownerRows('owner_bill_item_costs', { p_shop: shopId, p_from: rFrom, p_to: today }) : null;
+      (lineCosts || []).forEach(function (c) { cost += num(c.qty) * num(c.cost); });
       bl.forEach(function (x) {
         rev += num(x.total); byDay[x.sale_date] = (byDay[x.sale_date] || 0) + num(x.total);
-        (x.bill_items || []).forEach(function (i) {
-          cost += num(i.qty) * num(i.cost); byName[i.name] = (byName[i.name] || 0) + num(i.amount);
-        });
+        (x.bill_items || []).forEach(function (i) { byName[i.name] = (byName[i.name] || 0) + num(i.amount); });
       });
       ex.forEach(function (x) { expT += num(x.amount); byCat[x.category || 'Other'] = (byCat[x.category || 'Other'] || 0) + num(x.amount); });
       var daily = [];
       for (var k = 0; k < days; k++) { var dd = addDays(rFrom, k); daily.push({ d: dd, sales: byDay[dd] || 0 }); }
       return reply(200, {
-        totals: { revenue: rev, bills: bl.length, expenses: expT, profit: rev - cost - expT },
+        totals: { revenue: rev, bills: bl.length, expenses: expT, profit: lineCosts ? rev - cost - expT : null },
         daily: daily,
         top: Object.keys(byName).map(function (n) { return { name: n, revenue: byName[n] }; })
           .sort(function (a, c) { return c.revenue - a.revenue; }).slice(0, 5),
@@ -548,11 +567,14 @@
     if (path === '/v2/export' && method === 'GET') {
       ownerOnly();
       var all = await Promise.all(['shops', 'signup_answers', 'consent_records', 'staff', 'products', 'payments', 'expenses', 'tasks', 'suppliers', 'audit_log']
-        .map(function (t) { return q(sb.from(t).select('*')); }));
+        .map(function (t) { return q(sb.from(t).select(t === 'products' ? PRODUCT_COLS : '*')); }));
+      var prodCosts = (await ownerCosts(shopId)) || {};
+      var prodOut = all[4].map(function (p) { return Object.assign({}, p, { buy_price: prodCosts[p.id] || 0 }); });
       var custRows = await rpc('shop_customers', { p_shop: shopId });
-      var billRows = await q(sb.from('bills').select('*,bill_items(*)'));
+      // Bill lines are listed by column; the line cost (owner-only) is not included in this export.
+      var billRows = await q(sb.from('bills').select('*,bill_items(id,shop_id,bill_id,product_id,name,qty,rate,amount)'));
       return reply(200, { exported_at: nowIso(), note: 'Everything BizGrow holds for your shop, as it is stored.',
-        shop: all[0][0] || null, signup_answers: all[1], consent_records: all[2], staff: all[3], products: all[4], customers: custRows,
+        shop: all[0][0] || null, signup_answers: all[1], consent_records: all[2], staff: all[3], products: prodOut, customers: custRows,
         sales: billRows, payments: all[5], expenses: all[6], tasks: all[7], suppliers: all[8], audit: all[9] });
     }
     if (path === '/v2/erase' && method === 'POST') {
@@ -591,9 +613,10 @@
       var rows = await q(sb.from('expenses').select('spent_on,category,amount,method,note').is('deleted_at', null).order('spent_on', { ascending: false }));
       return rows.map(function (x) { return [x.spent_on, x.category, x.amount, x.method, x.note]; });
     } },
-    products: { head: ['Name', 'SKU', 'Category', 'Unit', 'Cost', 'Price', 'Stock', 'Reorder at'], get: async function () {
-      var rows = await q(sb.from('products').select('*').is('deleted_at', null).order('name'));
-      return rows.map(function (x) { return [x.name, x.sku, x.category, x.unit, x.buy_price, x.sell_price, x.stock_qty, x.low_stock_at]; });
+    products: { head: ['Name', 'SKU', 'Category', 'Unit', 'Cost', 'Price', 'Stock', 'Reorder at'], get: async function (shopId) {
+      var rows = await q(sb.from('products').select(PRODUCT_COLS).is('deleted_at', null).order('name'));
+      var costs = (await ownerCosts(shopId)) || {}; // owner only; blank cost for anyone else
+      return rows.map(function (x) { return [x.name, x.sku, x.category, x.unit, costs[x.id], x.sell_price, x.stock_qty, x.low_stock_at]; });
     } },
     customers: { head: ['Name', 'Phone', 'Note', 'Balance', 'Advance', 'Last credit'], get: async function (shopId) {
       var rows = await rpc('shop_customers', { p_shop: shopId });
