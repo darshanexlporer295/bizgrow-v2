@@ -11,7 +11,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loopbackFetch } from './loopback-fetch.mjs';
 
+// Loopback only: the DevTools socket and the local calls must not go through a sandbox proxy.
 process.env.NO_PROXY = ['127.0.0.1', 'localhost', process.env.NO_PROXY].filter(Boolean).join(',');
 process.env.no_proxy = process.env.NO_PROXY;
 
@@ -55,7 +57,9 @@ const dbServer = http.createServer((req, res) => {
   });
 });
 globalThis.fetch = async (input, init) => {
-  if (String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return Response.json({ success: true });
+  const u = String(input);
+  if (u === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return Response.json({ success: true });
+  if (u.indexOf('http://127.0.0.1:') === 0) return loopbackFetch(u, init);
   return realFetch(input, init);
 };
 
@@ -70,7 +74,8 @@ const env = {
 const webServer = http.createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
-  const init = { method: req.method, headers: req.headers };
+  // Cloudflare sets the visitor address header in production; this local harness supplies a test address (documentation range).
+  const init = { method: req.method, headers: Object.assign({}, req.headers, { 'cf-connecting-ip': req.headers['cf-connecting-ip'] || '198.51.100.7' }) };
   if (chunks.length && req.method !== 'GET' && req.method !== 'HEAD') init.body = Buffer.concat(chunks);
   try {
     const r = await worker.fetch(new Request('http://127.0.0.1:' + webServer.address().port + req.url, init), env);
@@ -92,7 +97,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu',
   '--no-proxy-server', '--remote-debugging-port=' + DBG, '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
 let targets = null;
 for (let i = 0; i < 60 && !targets; i++) {
-  try { targets = await (await realFetch('http://127.0.0.1:' + DBG + '/json/list')).json(); } catch (e) { await sleep(250); }
+  try { targets = await (await loopbackFetch('http://127.0.0.1:' + DBG + '/json/list')).json(); } catch (e) { await sleep(250); }
 }
 const pageTarget = targets && targets.find(t => t.type === 'page');
 if (!pageTarget) { console.error('FAIL: no browser page'); chrome.kill(); process.exit(1); }
@@ -145,14 +150,15 @@ function record(name, probe) {
   try { p = typeof probe === 'string' ? JSON.parse(probe) : (probe || {}); } catch (e) { p = { error: String(probe).slice(0, 120) }; }
   const ok = !p.error && !p.ran && !p.imgs && !p.svgs && !p.jsLinks && !p.injectedScripts && p.shown;
   // A page that did not render the payload at all is not checked: it is reported, not passed.
-  if (!ok && !p.error && !p.shown && !p.ran && !p.imgs && !p.svgs && !p.jsLinks && !p.injectedScripts) { notExercised++; console.log('NOT EXERCISED ' + name + ' (payload text never rendered; page root ' + p.app + ' chars)'); return; }
+  if (!ok && !p.error && !p.shown && !p.ran && !p.imgs && !p.svgs && !p.jsLinks && !p.injectedScripts) { notExercised++; console.log('NOT EXERCISED ' + name + ' (payload text never rendered; page root ' + p.app + ' chars; visible: ' + String(p.snip).slice(0, 140) + ')'); return; }
   results.push({ name, ok, p });
   console.log((ok ? 'PASS ' : 'FAIL ') + name + ' ' + JSON.stringify(p));
 }
 
 // 1. Public store page: hostile catalogue, then the public search box with the payload.
-await open('/dist/bizgrow-v2.html?shop=ravi-kirana', 9000);
-if (process.env.XSS_DEBUG) console.log('STORE API', String(await evalJs("fetch('/api/public/store?shop=ravi-kirana').then(function(r){return r.status+' '+r.text();}).then(function(t){return t.slice(0,160);})")));
+// The source page (v2/index.html) is used here: the single-file build in dist/ does not list the store route as a Worker route.
+await open('/?shop=ravi-kirana', 9000);
+if (process.env.XSS_DEBUG) console.log('STORE API', JSON.stringify(await evalJs("(async function(){ var r = await fetch('/api/public/store?shop=ravi-kirana'); return r.status + ' ' + (await r.text()).slice(0, 160); })()")));
 record('store page: catalogue names and shop name', await evalJs(PROBE));
 const hasSearch = await evalJs("!!document.querySelector('#psSearch')");
 if (hasSearch) {
@@ -164,19 +170,32 @@ if (hasSearch) {
 }
 
 // 2. Demo order list and khata search, with a hostile demo seed (synthetic).
-const seed = {
-  shop: { id: 1, name: HOSTILE, phone: '9000000001', upi_id: 'demo@upi', city: HOSTILE, lang: 'en', category: 'grocery' },
-  products: [{ id: 301, name: HOSTILE, category: HOSTILE, unit: HOSTILE, price: 10, cost: 5, stock: 5, min_stock: 0 }],
-  customers: [{ id: 401, name: HOSTILE, phone: HOSTILE, balance: 0, note: HOSTILE }],
-  orders: [{ id: 201, ref: HOSTILE, name: HOSTILE, phone: HOSTILE, note: HOSTILE, status: 'new', item_count: 1, total: 10,
-    created_at: new Date().toISOString(), lines: [{ name: HOSTILE, qty: 1, price: 10, unit: HOSTILE }] }]
-};
-await open('/dist/bizgrow-v2.html?demo=1', 2500);
-await evalJs("sessionStorage.setItem('bg_mode','login')");
-await evalJs("localStorage.setItem('bgv2_demo_v1'," + JSON.stringify(JSON.stringify(seed)) + ")");
-await open('/dist/bizgrow-v2.html?demo=1#/orders', 3500);
+// The page first builds its own demo state. The harness then puts the hostile text into the fields the order list
+// and khata show, keeps the same structure, and signs the demo user in (session uid 1, as the demo login does).
+// A new query string forces a full reload, so the page reads the changed state.
+await open('/dist/bizgrow-v2.html?demo=1&r=1', 2500);
+const seeded = await evalJs(`(async function(){
+  // The demo state is created and saved by the mock on the first sign-in. The password is made up here, for this run only.
+  await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'audit@example.test', password: 'audit-' + Math.random().toString(36).slice(2) + '-run' }) });
+  var K = 'bgv2_demo_v1';
+  var st = JSON.parse(localStorage.getItem(K) || 'null');
+  if (!st) return 'no demo state';
+  var H = ${JSON.stringify(HOSTILE)};
+  st.shop.name = H; st.shop.city = H;
+  (st.products || []).forEach(function (p) { p.name = H; p.category = H; p.unit = H; });
+  (st.customers || []).forEach(function (c) { c.name = H; c.note = H; if (c.phone != null) c.phone = H; });
+  (st.orders || []).forEach(function (o) { o.name = H; o.note = H; (o.lines || o.items || []).forEach(function (l) { l.name = H; l.unit = H; }); });
+  if (st.orders && st.orders.length === 0) st.orders.push({ id: 991, ref: H, name: H, phone: '9000000002', note: H, status: 'new', total: 10, created_at: new Date().toISOString(), lines: [{ name: H, qty: 1, price: 10, line_total: 10, unit: H }], items: [{ name: H, qty: 1, price: 10, line_total: 10, unit: H }] });
+  st.session = { uid: 1 };
+  st.signup = { done: true, answers: {} };
+  localStorage.setItem(K, JSON.stringify(st));
+  return 'seeded ' + (st.orders || []).length + ' orders, ' + (st.customers || []).length + ' customers';
+})()`);
+if (process.env.XSS_DEBUG) console.log('SEED', String(seeded));
+await open('/dist/bizgrow-v2.html?demo=1&r=2#/orders', 3500);
 record('demo order list', await evalJs(PROBE));
-await open('/dist/bizgrow-v2.html?demo=1#/khata', 3000);
+await open('/dist/bizgrow-v2.html?demo=1&r=3#/khata', 3000);
 const hasKq = await evalJs("!!document.querySelector('#kq')");
 if (hasKq) {
   await evalJs("(function(){var el=document.querySelector('#kq'); el.value=" + JSON.stringify(HOSTILE) + "; el.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -185,7 +204,7 @@ if (hasKq) {
 record('demo khata list and search', await evalJs(PROBE));
 
 // 3. Invoice page built by the invoice module from a hostile sale, shown in a srcdoc frame.
-await open('/dist/bizgrow-v2.html?demo=1', 2500);
+await open('/dist/bizgrow-v2.html?demo=1&r=4', 2500);
 const inv = await evalJs(`(function(){
   if (!window.BGV2_INV) return JSON.stringify({ error: 'invoice module not loaded' });
   var shop = { name: ${JSON.stringify(HOSTILE)}, phone: ${JSON.stringify(HOSTILE)}, upi_id: ${JSON.stringify(HOSTILE)}, address: ${JSON.stringify(HOSTILE)} };

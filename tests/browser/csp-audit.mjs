@@ -11,8 +11,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loopbackFetch } from './loopback-fetch.mjs';
 
-// Loopback traffic only: a sandbox proxy setting must not catch the local harness calls.
+// Loopback only: the DevTools socket and the local calls must not go through a sandbox proxy.
 process.env.NO_PROXY = ['127.0.0.1', 'localhost', process.env.NO_PROXY].filter(Boolean).join(',');
 process.env.no_proxy = process.env.NO_PROXY;
 
@@ -56,7 +57,9 @@ const dbServer = http.createServer((req, res) => {
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
-  if (String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return Response.json({ success: true });
+  const u = String(input);
+  if (u === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return Response.json({ success: true });
+  if (u.indexOf('http://127.0.0.1:') === 0) return loopbackFetch(u, init);
   return realFetch(input, init);
 };
 
@@ -87,7 +90,8 @@ const webServer = http.createServer(async (req, res) => {
   if (req.url === '/api/csp-report') cspPosts++;
   const chunks = [];
   for await (const c of req) chunks.push(c);
-  const init = { method: req.method, headers: req.headers };
+  // Cloudflare sets the visitor address header in production; this local harness supplies a test address (documentation range).
+  const init = { method: req.method, headers: Object.assign({}, req.headers, { 'cf-connecting-ip': req.headers['cf-connecting-ip'] || '198.51.100.7' }) };
   if (chunks.length && req.method !== 'GET' && req.method !== 'HEAD') init.body = Buffer.concat(chunks);
   const origin = 'http://127.0.0.1:' + webServer.address().port;
   try {
@@ -111,7 +115,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu',
   '--no-proxy-server', '--remote-debugging-port=' + DBG, '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
 let targets = null;
 for (let i = 0; i < 60 && !targets; i++) {
-  try { targets = await (await realFetch('http://127.0.0.1:' + DBG + '/json/list')).json(); } catch (e) { await sleep(250); }
+  try { targets = await (await loopbackFetch('http://127.0.0.1:' + DBG + '/json/list')).json(); } catch (e) { await sleep(250); }
 }
 const pageTarget = targets && targets.find(t => t.type === 'page');
 if (!pageTarget) { console.error('no browser page'); chrome.kill(); process.exit(0); }
