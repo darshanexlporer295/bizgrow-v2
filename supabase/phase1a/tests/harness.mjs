@@ -41,6 +41,7 @@ export const MIGRATIONS = {
   3: 'p1a-03-plan-guard-staged-disable.sql',
   4: 'p1a-04-store-lockdown.sql',
   5: 'p1a-05-store-shop-phone-limits.sql',
+  '5b': 'p1a-05b-place-order-one-phone-rule.sql',
   6: 'p1a-06-grants-hygiene.sql',
   7: 'p1a-07-rls-auto-enable-revoke.sql',
 };
@@ -73,13 +74,13 @@ export async function testDb() {
 export async function applyFile(db, file) { await db.exec(read(file)); }
 
 // Verify files are select only. They run inside a READ ONLY transaction, so a write would fail as well.
-// Every row must say PASS; any other result (or no rows) throws.
+// Every row must say PASS (INFO is allowed: p1a-01 has one INFO row by design); any other result (or no rows) throws.
 export async function verify(db, n) {
   await db.exec('begin read only');
   let rows;
   try { rows = (await db.query(read(verifyPath(n)))).rows; }
   finally { await db.exec('rollback'); }
-  const fails = rows.filter((r) => r.result !== 'PASS');
+  const fails = rows.filter((r) => r.result !== 'PASS' && r.result !== 'INFO');
   if (!rows.length || fails.length) {
     throw new Error(`verify-p1a-0${n} FAIL: ` + (fails.map((r) => `${r.check_name} (${r.evidence})`).join('; ') || 'no rows'));
   }
@@ -97,7 +98,7 @@ export async function migrate(db, ns) {
 
 // Roll back in reverse order.
 export async function rollback(db, ns) {
-  for (const n of [...ns].sort((a, b) => b - a)) await applyFile(db, rollbackPath(n));
+  for (const n of [...ns].reverse()) await applyFile(db, rollbackPath(n));   // callers pass ascending order
   return db;
 }
 

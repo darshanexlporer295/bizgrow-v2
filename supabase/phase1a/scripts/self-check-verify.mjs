@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { testDb, migrate, verify, verifyPath } from '../tests/harness.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const NS = [1, 2, 3, 4, 5, 6, 7];
+const NS = [1, 2, 3, 4, 5, '5b', 6, 7];
 const WRITE_VERBS = ['insert', 'update', 'delete', 'drop', 'alter', 'create', 'grant', 'revoke', 'truncate',
   'copy', 'call', 'vacuum', 'reindex', 'refresh', 'into', 'merge', 'comment', 'do', 'set', 'begin', 'commit', 'rollback'];
 // begin/commit/rollback are allowed only in the harness wrapper, so they are reported separately.
