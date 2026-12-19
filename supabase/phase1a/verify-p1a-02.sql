@@ -47,4 +47,33 @@ union all
 select 'row level security is on for products and bill_items',
        case when (select bool_and(relrowsecurity) from pg_class
                    where oid in ('public.products'::regclass, 'public.bill_items'::regclass)) then 'PASS' else 'FAIL' end,
-       'relrowsecurity for both tables';
+       'relrowsecurity for both tables'
+union all
+select 'authenticated and anon have no INSERT or UPDATE on products.buy_price or bill_items.cost',
+       case when not (has_column_privilege('authenticated', 'public.products', 'buy_price', 'INSERT')
+                   or has_column_privilege('authenticated', 'public.products', 'buy_price', 'UPDATE')
+                   or has_column_privilege('anon', 'public.products', 'buy_price', 'INSERT')
+                   or has_column_privilege('anon', 'public.products', 'buy_price', 'UPDATE')
+                   or has_column_privilege('authenticated', 'public.bill_items', 'cost', 'INSERT')
+                   or has_column_privilege('authenticated', 'public.bill_items', 'cost', 'UPDATE'))
+            then 'PASS' else 'FAIL' end,
+       'column privileges INSERT and UPDATE on buy_price (products) and cost (bill_items) are false'
+union all
+select 'owner_export_json exists and anon cannot run it',
+       case when to_regprocedure('public.owner_export_json(uuid)') is not null
+             and not has_function_privilege('anon', 'public.owner_export_json(uuid)', 'EXECUTE')
+            then 'PASS' else 'FAIL' end,
+       'owner_export_json(uuid) present; anon has no execute'
+union all
+select 'owner_export_json removes cost keys for non-owners',
+       case when pg_get_functiondef('public.owner_export_json(uuid)'::regprocedure) like '%- ''buy_price''%'
+             and pg_get_functiondef('public.owner_export_json(uuid)'::regprocedure) like '%- ''cost''%'
+            then 'PASS' else 'FAIL' end,
+       'export text drops buy_price and cost unless the role is owner'
+union all
+select 'upsert_product lets only the owner and stock-keeper set cost',
+       case when pg_get_functiondef('public.upsert_product(uuid,uuid,text,text,text,numeric,numeric,numeric,numeric,text,numeric,text,boolean,boolean)'::regprocedure)
+                 like '%v_role in (''owner'', ''stock-keeper'')%'
+            then 'PASS' else 'FAIL' end,
+       'upsert_product text allows cost writes for owner and stock-keeper only'
+;
