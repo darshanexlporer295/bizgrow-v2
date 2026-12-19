@@ -659,12 +659,10 @@
     }
     if (path === '/logout' && method === 'POST') { await sb.auth.signOut(); return reply(200, { ok: true }); }
 
-    // Public online store (patch-06). Anyone with the store link can read it and send an order. No sign-in.
-    if (path === '/public/store' && method === 'GET') {
-      return reply(200, await rpc('public_store_catalogue', { p_slug: txt(qs && qs.get('shop')) }));
-    }
-    // /public/order, /public/bot-check and /public/track are not answered here: the Cloudflare Worker (worker/index.mjs)
-    // checks the bot-check token and then places the order or looks up the order (stage 8). See the wrapper at the end of this file.
+    // Public online store (patch-06). The browser never calls the store functions straight from the database any more.
+    // /public/store, /public/order, /public/bot-check and /public/track are answered by the Cloudflare Worker
+    // (worker/index.mjs), which holds the server key, checks the bot-check token and applies the limits.
+    // See the wrapper at the end of this file.
     if (/^\/(login|password|invite)/.test(path) || path === '/signup') {
       return fail(400, path.indexOf('/invite') === 0 ? 'This invite link is not valid.' : 'Sign in with Google. Email and password are not used here.');
     }
@@ -734,7 +732,7 @@
   // saved original (BGV2_fetch) or the Worker routes below would be answered by the demo instead.
   var baseFetch = window.BGV2_fetch || window.fetch.bind(window);
   // Stage 8: order placement and the bot check go to the Worker, which holds the check rules.
-  var WORKER_ROUTES = ['/api/public/order', '/api/public/bot-check', '/api/public/track'];
+  var WORKER_ROUTES = ['/api/public/store', '/api/public/order', '/api/public/bot-check', '/api/public/track'];
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : ((input && input.url) || '');
     if (url.indexOf('/api/') !== 0) return baseFetch(input, init);

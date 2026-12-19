@@ -50,7 +50,10 @@ globalThis.fetch = async (input, init) => {
   throw new Error('unexpected outbound call in test: ' + u);
 };
 
-const ENV = { TURNSTILE_SECRET_KEY: SECRET, TURNSTILE_SITE_KEY: 'site-public-1', SUPABASE_URL: SB, SUPABASE_ANON_KEY: ANON, ASSETS: { fetch: async () => new Response('asset', { status: 200 }) } };
+// Fixture change (phase 1A): the Worker now needs the server key and the visitor-code secret. Both are fake test values here.
+const ENV = { TURNSTILE_SECRET_KEY: SECRET, TURNSTILE_SITE_KEY: 'site-public-1', SUPABASE_URL: SB, SUPABASE_ANON_KEY: ANON,
+  SUPABASE_SERVICE_ROLE_KEY: 'svc-test-key-7d41', STORE_CLIENT_KEY_SECRET: 'store-secret-test-5e02',
+  ASSETS: { fetch: async () => new Response('asset', { status: 200 }) } };
 const ENV_NO_SECRET = Object.assign({}, ENV, { TURNSTILE_SECRET_KEY: '' });
 const IP = '203.0.113.50';
 

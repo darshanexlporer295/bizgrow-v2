@@ -1,31 +1,50 @@
-// BizGrow v2 Worker (stage 8, stage 10). It serves the static site from ./v2 and answers these public store routes:
-//   GET  /api/public/bot-check  tells the page whether the bot check is on, and the public site key.
-//   POST /api/public/order      checks the Turnstile token, then places the order.
-//   POST /api/public/track      checks the Turnstile token, then looks up an order's status (limited per connection).
-// The secret key lives only in Cloudflare (Worker secret TURNSTILE_SECRET_KEY). It is never sent to the
-// browser, never written to a file, and never echoed in a reply. With no secret, the order and track routes
-// refuse with 503 (fail closed); the bot-check route still says enabled:false so the page knows.
-// Stage 9: the database calls use the server key (Worker secret SUPABASE_SERVICE_KEY) when it is set.
-// Until that secret is added, the public key (SUPABASE_ANON_KEY) is used, so nothing breaks.
-// Stage 10 (supabase/patch-12.sql): orders and tracking are limited per connection. The Worker sends a one-way
-// code made from the visitor's connection address and today's date. The address itself is never stored or sent.
-// The Worker no longer falls back to the older order and track functions (they have no per-connection limit).
-// If the newer ones are missing, the route refuses with 503 until supabase/run-all-pending.sql is run.
-// With no connection address the route refuses too, because the limit could not apply.
-// The server key is never sent to the browser, never logged, and never echoed in a reply.
+// BizGrow v2 Worker. It serves the static site from ./v2 and answers these routes:
+//   GET  /api/public/store?shop=...  the shop's catalogue (through the Worker, never straight from the browser).
+//   GET  /api/public/bot-check       tells the page whether the bot check is on, and the public site key.
+//   POST /api/public/order           validates the shape and size, checks Turnstile, applies the Worker limits, then places the order.
+//   POST /api/public/track           the same order of checks, then looks up an order's status.
+//   POST /api/csp-report             receives browser CSP reports (counts only; see worker/headers.mjs).
+// Every reply goes through worker/headers.mjs (security headers, only when SECURITY_HEADERS_MODE is report-only).
+//
+// Secrets (Cloudflare Worker secrets, never in this file, never sent to the browser, never logged or echoed):
+//   TURNSTILE_SECRET_KEY        bot check. Without it the order and track routes refuse (503, fail closed).
+//   SUPABASE_SERVICE_ROLE_KEY   the database key the Worker uses for the store functions. Without it the store
+//                               routes refuse with a plain 503 (fail closed).
+//   STORE_CLIENT_KEY_SECRET     key for the one-way visitor code and phone code (HMAC-SHA256). Without it the
+//                               store routes refuse with a plain 503 (fail closed).
+// The browser never supplies the visitor code. The Worker creates it from the connection address and a coarse
+// user-agent hash, and ignores any code, header or field the browser sends for that purpose.
+// The public key (SUPABASE_ANON_KEY) is only used by the browser. The Worker does not use it.
+import { applySecurityHeaders, cspReport, CSP_REPORT_PATH } from './headers.mjs';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const NO_STORE = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 const GENERIC_ERROR = 'Something went wrong. Please try again.';
+const CHECK_DETAILS = 'Please check the details and try again.';
+const PAUSED = 'Ordering and tracking are paused for a moment. Please try again later.';
+const MAX_BODY_BYTES = 8 * 1024;
+const MAX_ITEMS = 50;
 
 function json(status, body) {
   return new Response(JSON.stringify(body), { status, headers: NO_STORE });
 }
+// Plain 503 for a missing server secret. It names nothing and says nothing about the setup.
+function plain503() {
+  return new Response('Service unavailable', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+}
 
-function txt(v) { return v == null ? (v === null ? null : '') : String(v); }
+function txt(v) { return v == null ? '' : String(v); }
+function isStr(v, max) { return typeof v === 'string' && v.length <= max; }
+function optStr(v, max) { return v === undefined || v === null || isStr(v, max); }
 
 function secretOn(env) {
   return typeof env.TURNSTILE_SECRET_KEY === 'string' && env.TURNSTILE_SECRET_KEY.trim() !== '';
+}
+function serviceKey(env) {
+  return typeof env.SUPABASE_SERVICE_ROLE_KEY === 'string' ? env.SUPABASE_SERVICE_ROLE_KEY.trim() : '';
+}
+function clientSecret(env) {
+  return typeof env.STORE_CLIENT_KEY_SECRET === 'string' ? env.STORE_CLIENT_KEY_SECRET.trim() : '';
 }
 
 // Returns true (passed), false (refused), or 'unreachable' (could not ask Cloudflare).
@@ -43,32 +62,51 @@ async function verifyTurnstile(env, token, ip) {
   return out.success === true;
 }
 
-// The key the Worker uses to call the database: the server key when set, else the public key.
-function serverKey(env) {
-  const svc = typeof env.SUPABASE_SERVICE_KEY === 'string' ? env.SUPABASE_SERVICE_KEY.trim() : '';
-  if (svc) return svc;
-  return String(env.SUPABASE_ANON_KEY || '').trim();
-}
-
 function botCheckInfo(env) {
   const on = secretOn(env);
   return { enabled: on, siteKey: on ? String(env.TURNSTILE_SITE_KEY || '') : '' };
 }
 
-// One-way code for this connection and today (UTC): SHA-256 of "address|date", in hex.
-// The address is read, hashed, and dropped here. It is never stored, logged, or sent to the database.
-async function clientKey(request) {
-  const ip = request.headers.get('CF-Connecting-IP') || '';
-  if (!ip) return null;
-  const day = new Date().toISOString().slice(0, 10);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + day));
-  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+// Hex text of a byte buffer.
+function hex(buf) { return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join(''); }
+const enc = new TextEncoder();
+async function sha256Hex(s) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
+async function hmacHex(secret, message) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(message)));
 }
 
-// Calls one database function. Returns { res, data }; data is the parsed reply or null.
+// The user agent without its version numbers, so a browser update keeps the same code.
+function coarseUa(ua) {
+  return String(ua || '').replace(/[0-9._]+/g, '').trim().toLowerCase().slice(0, 300);
+}
+
+// The visitor's codes, made here and never taken from the browser:
+//   key   the code the database limit uses (HMAC of the connection address and a coarse user-agent hash), 64 hex.
+//   ipKey the same idea for the Worker's own limit (HMAC of the connection address only).
+// The address is read, hashed and dropped here. It is never stored in plain form, logged, or sent to the database.
+async function visitorOf(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  if (!ip) return null;
+  const secret = clientSecret(env);
+  const uaHash = await sha256Hex(coarseUa(request.headers.get('user-agent')));
+  return {
+    key: await hmacHex(secret, 'visitor|' + ip + '|' + uaHash),
+    ipKey: await hmacHex(secret, 'ip|' + ip)
+  };
+}
+
+// Phone code for the Worker's per-phone limit: the shop and the digits of the phone, HMAC-ed. Never sent anywhere.
+// A phone with no digits shares one bucket per shop; the database rejects such a phone anyway.
+async function phoneKey(env, shop, phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return hmacHex(clientSecret(env), 'phone|' + shop + '|' + digits);
+}
+
+// Calls one database function with the server key. Returns { res, data }; data is the parsed reply or null.
 async function callRpc(env, name, args) {
   const base = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const key = serverKey(env);
+  const key = serviceKey(env);
   const res = await fetch(base + '/rest/v1/rpc/' + name, {
     method: 'POST',
     headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
@@ -78,7 +116,7 @@ async function callRpc(env, name, args) {
   return { res, data };
 }
 
-// True when the database says the function does not exist yet (before patch-12 is run).
+// True when the database says the function does not exist (or is not allowed for the server key).
 function missingFunction(r) {
   if (r.res.status === 404) return true;
   return !!(r.data && r.data.code === 'PGRST202');
@@ -91,26 +129,25 @@ function dbError(r) {
   return GENERIC_ERROR;
 }
 
-// Fail closed: with no bot-check secret, the public order and track routes refuse (they never run unchecked).
-// Returns a reply to send, or null when the bot check is set up.
-const PAUSED = 'Ordering and tracking are paused for a moment. Please try again later.';
+// Fail closed, bot check: with no Turnstile secret, the order and track routes refuse (they never run unchecked).
 function refuseWithoutBotCheck(env) {
   if (secretOn(env)) return null;
   console.error('public routes refused: TURNSTILE_SECRET_KEY is not set');
   return json(503, { ok: false, code: 'bot_check_off', error: PAUSED });
 }
 
-// The visitor code for the per-connection limit. With no connection address there is no code, and the limit
-// would be skipped, so the route refuses instead (fail closed). Cloudflare always sends the address.
-async function visitorKeyOr503(request) {
-  const key = await clientKey(request);
-  if (key) return { key };
-  console.error('public routes refused: no connection address on request');
-  return { reply: json(503, { ok: false, code: 'unavailable', error: PAUSED }) };
+// Fail closed, store secrets: the server key and the visitor-code secret must both be set.
+// Logs the names of missing secrets only.
+function refuseWithoutStoreSecrets(env) {
+  const missing = [];
+  if (!serviceKey(env)) missing.push('SUPABASE_SERVICE_ROLE_KEY');
+  if (!clientSecret(env)) missing.push('STORE_CLIENT_KEY_SECRET');
+  if (!missing.length) return null;
+  console.error('store route refused: not set: ' + missing.join(', '));
+  return plain503();
 }
 
-// The bot check for a public route. Returns null when it passed, or the reply to send. Used by order and track,
-// so a tracking try needs a fresh check token too (the shop-wide tracking cap cannot be spent by plain requests).
+// The bot check for a public route. Returns null when it passed, or the reply to send.
 async function botGate(request, env, token) {
   const passed = await verifyTurnstile(env, token, request.headers.get('CF-Connecting-IP'));
   if (passed === 'unreachable') {
@@ -122,60 +159,152 @@ async function botGate(request, env, token) {
   return null;
 }
 
-// In-Worker limit per visitor, the same numbers the database uses (patch-12 and patch-13): 10 orders an hour,
-// 10 tracking tries per 15 minutes. Needs no dashboard rule. Each Worker instance keeps its own count, so this
-// is a first line that spares the database; the database keeps the shared count across instances.
-const LIMITS = {
-  order: { max: 10, windowMs: 60 * 60 * 1000 },
-  track: { max: 10, windowMs: 15 * 60 * 1000 }
+// The Worker's own limits. Each Worker instance keeps its own counts in memory, so they are a first line only.
+// The database keeps the shared counts (patch-12 and patch-13). See REPORT.md for the proposed shared store.
+// Scopes: ip (the visitor's connection, hashed), phone (shop and phone digits, hashed), shop (the shop slug).
+const HOUR = 60 * 60 * 1000;
+const QUARTER = 15 * 60 * 1000;
+export const RULES = {
+  order: [
+    { scope: 'ip', max: 10, windowMs: HOUR },
+    { scope: 'phone', max: 20, windowMs: HOUR },
+    { scope: 'shop', max: 300, windowMs: HOUR }
+  ],
+  track: [
+    { scope: 'ip', max: 10, windowMs: QUARTER },
+    { scope: 'phone', max: 20, windowMs: QUARTER },
+    { scope: 'shop', max: 300, windowMs: QUARTER }
+  ],
+  catalogue: [
+    { scope: 'ip', max: 600, windowMs: HOUR }
+  ]
 };
 const hits = new Map();
-const KEEP_MS = 60 * 60 * 1000;
-export function limitAllow(route, key, now) {
-  const rule = LIMITS[route];
-  if (!rule || !key) return false;
-  const k = route + ':' + key;
-  const cutoff = now - rule.windowMs;
-  const list = (hits.get(k) || []).filter(t => t > cutoff);
-  const allowed = list.length < rule.max;
-  if (allowed) list.push(now);
-  hits.set(k, list);
-  if (hits.size > 5000) {
-    for (const [kk, v] of hits) { if (!v.length || v[v.length - 1] < now - KEEP_MS) hits.delete(kk); }
+const KEEP_MS = HOUR;
+
+function sweep(now) {
+  for (const [k, v] of hits) { if (!v.length || v[v.length - 1] < now - KEEP_MS) hits.delete(k); }
+}
+
+// Checks every rule for the route. If all allow it, the attempt is counted in all of them. If any refuses, nothing counts.
+function checkRules(route, rules, keys, now) {
+  if (!rules || !rules.length) return false;
+  const plan = [];
+  for (const rule of rules) {
+    const key = keys[rule.scope];
+    if (!key) return false;
+    const k = route + ':' + rule.scope + ':' + key;
+    const list = (hits.get(k) || []).filter(t => t > now - rule.windowMs);
+    if (list.length >= rule.max) return false;
+    plan.push({ k, list });
   }
-  return allowed;
+  for (const p of plan) { p.list.push(now); hits.set(p.k, p.list); }
+  if (hits.size > 5000) sweep(now);
+  return true;
+}
+
+// Route limit with the connection scope only (kept for the tests and simple use).
+export function limitAllow(route, key, now) {
+  const rules = (RULES[route] || []).filter(r => r.scope === 'ip');
+  return checkRules(route, rules, { ip: key }, now);
+}
+// Full limit for a route: every scope the route has. keys = { ip, phone, shop }.
+export function limitCheck(route, keys, now) {
+  return checkRules(route, RULES[route], keys || {}, now);
 }
 export function limitReset() { hits.clear(); }
+
+// Shape and size checks, before any other work. Returns true when the body is acceptable.
+// Name, phone and shop may be absent here: the database then gives its own plain message for them.
+function orderShapeOk(b) {
+  if (!optStr(b.shop, 80) || !optStr(b.name, 60) || !optStr(b.phone, 20)) return false;
+  if (!optStr(b.note, 300) || !optStr(b.turnstile_token, 2048)) return false;
+  if (!Array.isArray(b.items) || b.items.length > MAX_ITEMS) return false;
+  return b.items.every(it => {
+    if (!it || typeof it !== 'object' || Array.isArray(it)) return false;
+    const id = it.product_id !== undefined ? it.product_id : it.id;
+    const idOk = (typeof id === 'string' && id.length > 0 && id.length <= 40) || (typeof id === 'number' && Number.isFinite(id));
+    return idOk && Number.isInteger(it.qty) && it.qty >= 1 && it.qty <= 999;
+  });
+}
+function trackShapeOk(b) {
+  return optStr(b.shop, 80) && optStr(b.ref, 12) && optStr(b.phone, 20) && optStr(b.turnstile_token, 2048);
+}
+
+// Reads the request body up to a limit. Returns the text, or null when it is too big.
+async function readBounded(request, max) {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) { try { await reader.cancel(); } catch (e) { /* already closed */ } return null; }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(out);
+}
+
+async function readObject(request) {
+  const text = await readBounded(request, MAX_BODY_BYTES);
+  if (text === null) return { tooBig: true };
+  let body;
+  try { body = JSON.parse(text); } catch (e) { return { bad: true }; }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { bad: true };
+  return { body };
+}
+
+// Only the fields the database needs. Anything else the browser sends (a price, a client key) is dropped here.
+function orderItems(items) {
+  return items.map(it => ({
+    product_id: it.product_id !== undefined ? it.product_id : it.id,
+    qty: it.qty
+  }));
+}
 
 async function placeOrder(request, env) {
   const off = refuseWithoutBotCheck(env);
   if (off) return off;
-  let body;
-  try { body = await request.json(); } catch (e) { body = null; }
-  if (!body || typeof body !== 'object') return json(400, { ok: false, error: 'Please check the details and try again.' });
+  const noStore = refuseWithoutStoreSecrets(env);
+  if (noStore) return noStore;
+  if (request.method !== 'POST') return json(405, { ok: false, error: 'Use POST' });
 
-  const token = typeof body.turnstile_token === 'string' ? body.turnstile_token : '';
-  const gate = await botGate(request, env, token);
+  const read = await readObject(request);
+  if (read.tooBig) return json(413, { ok: false, error: CHECK_DETAILS });
+  if (read.bad || !orderShapeOk(read.body)) return json(400, { ok: false, error: CHECK_DETAILS });
+  const body = read.body;
+
+  const gate = await botGate(request, env, body.turnstile_token || '');
   if (gate) return gate;
 
-  const visitor = await visitorKeyOr503(request);
-  if (visitor.reply) return visitor.reply;
-  if (!limitAllow('order', visitor.key, Date.now())) {
+  const visitor = await visitorOf(request, env);
+  if (!visitor) {
+    console.error('public routes refused: no connection address on request');
+    return json(503, { ok: false, code: 'unavailable', error: PAUSED });
+  }
+  const shop = txt(body.shop);
+  const keys = { ip: visitor.ipKey, phone: await phoneKey(env, shop, body.phone), shop };
+  if (!limitCheck('order', keys, Date.now())) {
     return json(400, { ok: false, error: 'Too many orders from you for now. Please wait a while, or call the shop.' });
   }
   const args = {
-    p_slug: txt(body.shop), p_name: txt(body.name), p_phone: txt(body.phone), p_note: txt(body.note),
-    p_items: Array.isArray(body.items) ? body.items : []
+    p_slug: shop, p_name: txt(body.name), p_phone: txt(body.phone), p_note: txt(body.note),
+    p_items: orderItems(body.items), p_client_key: visitor.key
   };
   let r;
   try {
-    r = await callRpc(env, 'place_store_order_for_client', Object.assign({}, args, { p_client_key: visitor.key }));
+    r = await callRpc(env, 'place_store_order_for_client', args);
   } catch (e) {
     return json(503, { ok: false, error: GENERIC_ERROR });
   }
   // No fallback to the older function: it has no per-connection limit. If the newer one is missing, refuse.
   if (missingFunction(r)) {
-    console.error('place_store_order_for_client is missing: run supabase/run-all-pending.sql');
+    console.error('place_store_order_for_client is missing or not allowed: check supabase run order');
     return json(503, { ok: false, code: 'unavailable', error: PAUSED });
   }
   if (!r.res.ok) return json(400, { ok: false, error: dbError(r) });
@@ -185,33 +314,63 @@ async function placeOrder(request, env) {
 async function trackOrder(request, env) {
   const off = refuseWithoutBotCheck(env);
   if (off) return off;
-  let body;
-  try { body = await request.json(); } catch (e) { body = null; }
-  if (!body || typeof body !== 'object') return json(400, { ok: false, error: 'Please check the details and try again.' });
+  const noStore = refuseWithoutStoreSecrets(env);
+  if (noStore) return noStore;
+  if (request.method !== 'POST') return json(405, { ok: false, error: 'Use POST' });
 
-  const token = typeof body.turnstile_token === 'string' ? body.turnstile_token : '';
-  const gate = await botGate(request, env, token);
+  const read = await readObject(request);
+  if (read.tooBig) return json(413, { ok: false, error: CHECK_DETAILS });
+  if (read.bad || !trackShapeOk(read.body)) return json(400, { ok: false, error: CHECK_DETAILS });
+  const body = read.body;
+
+  const gate = await botGate(request, env, body.turnstile_token || '');
   if (gate) return gate;
 
-  const visitor = await visitorKeyOr503(request);
-  if (visitor.reply) return visitor.reply;
-  if (!limitAllow('track', visitor.key, Date.now())) {
+  const visitor = await visitorOf(request, env);
+  if (!visitor) {
+    console.error('public routes refused: no connection address on request');
+    return json(503, { ok: false, code: 'unavailable', error: PAUSED });
+  }
+  const shop = txt(body.shop);
+  const keys = { ip: visitor.ipKey, phone: await phoneKey(env, shop, body.phone), shop };
+  if (!limitCheck('track', keys, Date.now())) {
     return json(200, { ok: false, limited: true, error: 'Too many tries for now. Please wait a few minutes and try again, or call the shop.' });
   }
-  const args = { p_slug: txt(body.shop), p_ref: txt(body.ref), p_phone: txt(body.phone) };
+  const args = { p_slug: shop, p_ref: txt(body.ref), p_phone: txt(body.phone), p_client_key: visitor.key };
   let r;
   try {
-    r = await callRpc(env, 'track_store_order_for_client', Object.assign({}, args, { p_client_key: visitor.key }));
+    r = await callRpc(env, 'track_store_order_for_client', args);
   } catch (e) {
     return json(503, { ok: false, error: GENERIC_ERROR });
   }
-  // No fallback to the older function: it has no per-connection limit. If the newer one is missing, refuse.
   if (missingFunction(r)) {
-    console.error('track_store_order_for_client is missing: run supabase/run-all-pending.sql');
+    console.error('track_store_order_for_client is missing or not allowed: check supabase run order');
     return json(503, { ok: false, code: 'unavailable', error: PAUSED });
   }
   if (!r.res.ok) return json(400, { ok: false, error: dbError(r) });
   return json(200, r.data || { ok: false, error: GENERIC_ERROR });
+}
+
+// The shop's catalogue. No bot check (it is a read, and the shop page needs it on load); a generous
+// per-connection limit only. Only the store functions the server key may call are used.
+async function catalogue(request, env, url) {
+  const noStore = refuseWithoutStoreSecrets(env);
+  if (noStore) return noStore;
+  if (request.method !== 'GET') return json(405, { error: 'Use GET' });
+  const shop = url.searchParams.get('shop') || '';
+  if (!isStr(shop, 80)) return json(400, { error: CHECK_DETAILS });
+  const visitor = await visitorOf(request, env);
+  if (!visitor) return json(503, { error: PAUSED });
+  if (!limitCheck('catalogue', { ip: visitor.ipKey }, Date.now())) return json(429, { error: 'Too many requests. Please wait a while.' });
+  let r;
+  try {
+    r = await callRpc(env, 'public_store_catalogue', { p_slug: shop });
+  } catch (e) {
+    return json(503, { error: GENERIC_ERROR });
+  }
+  if (missingFunction(r)) return json(503, { error: PAUSED });
+  if (!r.res.ok) return json(400, { error: dbError(r) });
+  return json(200, r.data || { found: false, items: [] });
 }
 
 // Static site (SEO): cache headers per kind of file, and noindex for the store pages (?shop=), the demo (?demo=),
@@ -246,22 +405,24 @@ async function serveStatic(request, env, url) {
   return new Response(res.body, { status, headers: h });
 }
 
+async function route(request, env) {
+  const url = new URL(request.url);
+  const p = url.pathname;
+  if (p === CSP_REPORT_PATH) return cspReport(request);
+  if (p === '/api/public/bot-check') {
+    if (request.method !== 'GET') return json(405, { error: 'Use GET' });
+    return json(200, botCheckInfo(env));
+  }
+  if (p === '/api/public/store') return catalogue(request, env, url);
+  if (p === '/api/public/order') return placeOrder(request, env);
+  if (p === '/api/public/track') return trackOrder(request, env);
+  if (p.indexOf('/api/') === 0) return json(404, { error: 'Not found' });
+  return serveStatic(request, env, url);
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === '/api/public/bot-check') {
-      if (request.method !== 'GET') return json(405, { error: 'Use GET' });
-      return json(200, botCheckInfo(env));
-    }
-    if (url.pathname === '/api/public/order') {
-      if (request.method !== 'POST') return json(405, { ok: false, error: 'Use POST' });
-      return placeOrder(request, env);
-    }
-    if (url.pathname === '/api/public/track') {
-      if (request.method !== 'POST') return json(405, { ok: false, error: 'Use POST' });
-      return trackOrder(request, env);
-    }
-    if (url.pathname.indexOf('/api/') === 0) return json(404, { error: 'Not found' });
-    return serveStatic(request, env, url);
+    const res = await route(request, env);
+    return applySecurityHeaders(res, env);
   }
 };

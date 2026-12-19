@@ -1,8 +1,12 @@
 {
   // Cloudflare Worker for the BizGrow web app (static files from ./v2 plus the public store routes in ./worker).
-  // Secrets are NOT stored here. The Turnstile secret key is added in the Cloudflare dashboard as the
-  // Worker secret TURNSTILE_SECRET_KEY (see docs/SETUP-STEPS.md). The site key and the publishable
-  // Supabase key below are public by design.
+  // Secrets are NOT stored here. They are added in the Cloudflare dashboard as Worker secrets, by name only:
+  //   TURNSTILE_SECRET_KEY        bot check (see docs/SETUP-STEPS.md)
+  //   SUPABASE_SERVICE_ROLE_KEY   the database key the Worker uses for the store functions (Worker only)
+  //   STORE_CLIENT_KEY_SECRET     secret for the one-way visitor codes (any long random text)
+  // The site key and the publishable Supabase key below are public by design. The Worker does not use the publishable key.
+  // SECURITY_HEADERS_MODE: "off" (default) or "report-only". Report-only adds the security headers and a
+  // Content-Security-Policy that only reports (never blocks). Reports go to /api/csp-report.
   "name": "bizgrow-v2",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-11-01",
@@ -13,6 +17,7 @@
   },
   "vars": {
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGTu8oOyY29HFWif",
+    "SECURITY_HEADERS_MODE": "off",
     "SUPABASE_URL": "https://rzsvhediodaybheooela.supabase.co",
     "SUPABASE_ANON_KEY": "sb_publishable_Ia4cKHnmGTto3h9PbFViXQ_6MDpcB-E"
   }
