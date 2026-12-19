@@ -1,6 +1,6 @@
 # Phase 1A migrations (branch phase1a-db-fixes)
 
-Numbering: p1a-01 and p2a-02 only in this branch. p1a-03 to p1a-07 are reserved for the lockdown branch, so no collision.
+Numbering: p1a-01 and p1a-02 only in this branch. p1a-03 to p1a-07 are reserved for the lockdown branch, so no collision.
 Every row is tested on PGlite (Postgres 17) with the live-equivalent baseline. Tests are SQL role simulation, not real PostgREST.
 
 ## Migration table
